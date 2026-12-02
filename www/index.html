@@ -896,8 +896,42 @@
     const todayISO = new Date().toISOString().split('T')[0];
 
     // Kiểm tra chạy trên App Android (.apk) hay trên trình duyệt Web
-    const isNativeAndroid = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+// Nhận diện chính xác môi trường App Android (.apk) kể cả khi origin là 'null' hoặc 'file://'
+    const isNativeAndroid = !!(
+      (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) ||
+      (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications) ||
+      window.location.protocol === 'file:' ||
+      window.location.origin === 'null'
+    );
 
+    // Lắng nghe sự kiện nhận Token từ hệ thống Android gốc
+    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications) {
+      const PushNotifications = window.Capacitor.Plugins.PushNotifications;
+
+      PushNotifications.addListener('registration', async (tokenObj) => {
+        const currentToken = tokenObj.value;
+        if (currentToken) {
+          savedFcmToken = currentToken;
+          localStorage.setItem("h3k_fcm_token", currentToken);
+          await setDoc(doc(db, 'family_h3k_tokens', currentToken), {
+            token: currentToken,
+            role: currentRole || "App Android",
+            platform: "android-native",
+            updatedAt: new Date().toISOString()
+          });
+          updatePushModalUI();
+          showToast("✅ Đã đồng bộ mã Token App Android lên Firebase!");
+        }
+      });
+
+      PushNotifications.addListener('registrationError', (err) => {
+        const errBox = document.getElementById('diag-error-box');
+        if (errBox) {
+          errBox.classList.remove('hidden');
+          errBox.innerText = "Lỗi đăng ký Token Android: " + JSON.stringify(err);
+        }
+      });
+    }
     // ==================== QUẢN LÝ VAI TRÒ & MẬT MÃ ====================
     let currentRole = localStorage.getItem("h3k_device_role") || "";
     const ROLE_META = {
@@ -1284,8 +1318,11 @@
     window.registerPushToken = async function(interactive = true) {
       const errBox = document.getElementById('diag-error-box');
       try {
-        if (isNativeAndroid && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications) {
-          const PushNotifications = window.Capacitor.Plugins.PushNotifications;
+        if (isNativeAndroid) {
+          const PushNotifications = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications;
+          if (!PushNotifications) {
+            throw new Error("Bản cài đặt APK hiện tại chưa tích hợp plugin PushNotifications. Hãy kiểm tra lại package.json và tải bản APK mới từ GitHub Actions.");
+          }
           let permStatus = await PushNotifications.checkPermissions();
           if (permStatus.receive !== 'granted') {
             permStatus = await PushNotifications.requestPermissions();
@@ -1297,6 +1334,7 @@
           return;
         }
 
+        // Chỉ chạy nhánh này khi mở bằng trình duyệt Web thực thụ (https://)
         if (!("Notification" in window)) throw new Error("Trình duyệt này không hỗ trợ Web Push.");
         let permission = Notification.permission;
         if (permission !== 'granted') permission = await Notification.requestPermission();
