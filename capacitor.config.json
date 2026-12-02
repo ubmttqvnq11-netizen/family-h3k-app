@@ -2,5 +2,8 @@
   "appId": "com.family.h3k",
   "appName": "Family H3K",
   "webDir": "www",
-  "bundledWebRuntime": false
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
 }
