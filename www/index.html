@@ -895,8 +895,7 @@
     let savedFcmToken = localStorage.getItem("h3k_fcm_token") || "";
     const todayISO = new Date().toISOString().split('T')[0];
 
-    // Kiểm tra chạy trên App Android (.apk) hay trên trình duyệt Web
-// Nhận diện chính xác môi trường App Android (.apk) kể cả khi origin là 'null' hoặc 'file://'
+    // Nhận diện chính xác môi trường App Android (.apk) kể cả khi origin là 'null' hoặc 'file://'
     const isNativeAndroid = !!(
       (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) ||
       (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications) ||
@@ -904,34 +903,6 @@
       window.location.origin === 'null'
     );
 
-    // Lắng nghe sự kiện nhận Token từ hệ thống Android gốc
-    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications) {
-      const PushNotifications = window.Capacitor.Plugins.PushNotifications;
-
-      PushNotifications.addListener('registration', async (tokenObj) => {
-        const currentToken = tokenObj.value;
-        if (currentToken) {
-          savedFcmToken = currentToken;
-          localStorage.setItem("h3k_fcm_token", currentToken);
-          await setDoc(doc(db, 'family_h3k_tokens', currentToken), {
-            token: currentToken,
-            role: currentRole || "App Android",
-            platform: "android-native",
-            updatedAt: new Date().toISOString()
-          });
-          updatePushModalUI();
-          showToast("✅ Đã đồng bộ mã Token App Android lên Firebase!");
-        }
-      });
-
-      PushNotifications.addListener('registrationError', (err) => {
-        const errBox = document.getElementById('diag-error-box');
-        if (errBox) {
-          errBox.classList.remove('hidden');
-          errBox.innerText = "Lỗi đăng ký Token Android: " + JSON.stringify(err);
-        }
-      });
-    }
     // ==================== QUẢN LÝ VAI TRÒ & MẬT MÃ ====================
     let currentRole = localStorage.getItem("h3k_device_role") || "";
     const ROLE_META = {
@@ -1168,7 +1139,7 @@
     onAuthStateChanged(auth, (user) => {
       if (user) {
         startFirestoreSync();
-        if (isNativeAndroid || Notification.permission === 'granted') {
+        if (isNativeAndroid || ("Notification" in window && Notification.permission === 'granted')) {
           registerPushToken(false);
         }
       }
@@ -1185,7 +1156,7 @@
     }
 
     // ==================== LẮNG NGHE TOKEN TỪ APP ANDROID GỐC (.APK) ====================
-    if (isNativeAndroid && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications) {
+    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications) {
       const PushNotifications = window.Capacitor.Plugins.PushNotifications;
 
       PushNotifications.addListener('registration', async (tokenObj) => {
@@ -1392,7 +1363,7 @@
       showToast("🔔 Đang phát chuông và đọc thử giọng nói tiếng Việt!");
     };
 
-    if (messaging) {
+    if (messaging && !isNativeAndroid) {
       onMessage(messaging, (payload) => {
         const title = payload.notification?.title || payload.data?.title || "Family H3K";
         const body = payload.notification?.body || payload.data?.body || "";
@@ -1749,7 +1720,7 @@
       `));
       document.getElementById('dash-highlights').innerHTML = hl.length ? hl.join('') : `<p class="text-xs text-slate-400 text-center py-3">Hôm nay cả nhà đã hoàn thành hết mọi việc! 🎉</p>`;
 
-      if (savedFcmToken || Notification.permission === 'granted') {
+      if (savedFcmToken || ("Notification" in window && Notification.permission === 'granted')) {
         document.getElementById('bell-badge').classList.add('hidden');
       }
 
