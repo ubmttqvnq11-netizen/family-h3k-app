@@ -1220,26 +1220,101 @@
       if (savedGasUrl) document.getElementById('gas-webapp-url').value = savedGasUrl;
     }
 
+    // Kiểm tra xem đang chạy trên App Android (.apk) hay trên trình duyệt Web
+    const isNativeAndroid = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+
+    // Lắng nghe sự kiện nhận Token từ hệ thống Android gốc
+    if (isNativeAndroid && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications) {
+      const PushNotifications = window.Capacitor.Plugins.PushNotifications;
+
+      PushNotifications.addListener('registration', async (tokenObj) => {
+        const currentToken = tokenObj.value;
+        if (currentToken) {
+          savedFcmToken = currentToken;
+          localStorage.setItem("h3k_fcm_token", currentToken);
+          await setDoc(doc(db, 'family_h3k_tokens', currentToken), {
+            token: currentToken,
+            role: currentRole || "App Android",
+            platform: "android-native",
+            updatedAt: new Date().toISOString()
+          });
+          updatePushModalUI();
+          showToast("✅ Đã đồng bộ mã Token App Android lên Firebase!");
+        }
+      });
+
+      PushNotifications.addListener('registrationError', (err) => {
+        const errBox = document.getElementById('diag-error-box');
+        if (errBox) {
+          errBox.classList.remove('hidden');
+          errBox.innerText = "Lỗi đăng ký Token Android: " + JSON.stringify(err);
+        }
+      });
+    }
+
+    function updatePushModalUI() {
+      const envEl = document.getElementById('diag-env');
+      const statusEl = document.getElementById('push-status-text');
+      const tokenStateEl = document.getElementById('diag-token-state');
+      const errBox = document.getElementById('diag-error-box');
+      errBox.classList.add('hidden');
+
+      if (isNativeAndroid) {
+        envEl.innerText = "✅ Ứng dụng Android Gốc (.APK)";
+        envEl.className = "font-extrabold text-emerald-600";
+        statusEl.innerText = savedFcmToken ? "✅ Đã cấp quyền hệ thống" : "⏳ Bấm nút bên dưới để cấp quyền";
+      } else {
+        envEl.innerText = "🌐 Trình duyệt Web";
+        if (!("Notification" in window)) statusEl.innerText = "❌ Không hỗ trợ";
+        else if (Notification.permission === 'granted') statusEl.innerText = "✅ Đã cấp quyền";
+        else statusEl.innerText = "⏳ Chưa cấp quyền";
+      }
+
+      if (savedFcmToken) {
+        tokenStateEl.innerText = "✅ Đã lưu (" + savedFcmToken.slice(0, 10) + "...)";
+        tokenStateEl.className = "font-extrabold text-emerald-600";
+        document.getElementById('bell-badge').classList.add('hidden');
+      } else {
+        tokenStateEl.innerText = "❌ Chưa có Token";
+        tokenStateEl.className = "font-extrabold text-rose-600";
+      }
+
+      const savedGasUrl = localStorage.getItem('h3k_gas_url') || "";
+      if (savedGasUrl) document.getElementById('gas-webapp-url').value = savedGasUrl;
+    }
+
     window.registerPushToken = async function(interactive = true) {
       const errBox = document.getElementById('diag-error-box');
       try {
-        if (!("Notification" in window)) throw new Error("Trình duyệt này không hỗ trợ Web Push Notification.");
+        // Nhánh 1: Đang chạy trên App Android (.apk) -> dùng Capacitor PushNotifications
+        if (isNativeAndroid && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications) {
+          const PushNotifications = window.Capacitor.Plugins.PushNotifications;
+          let permStatus = await PushNotifications.checkPermissions();
+          if (permStatus.receive !== 'granted') {
+            permStatus = await PushNotifications.requestPermissions();
+          }
+          if (permStatus.receive !== 'granted') {
+            throw new Error("Bạn đã từ chối quyền thông báo. Hãy vào Cài đặt điện thoại -> Ứng dụng -> Family H3K -> Bật Thông báo.");
+          }
+          await PushNotifications.register();
+          return;
+        }
+
+        // Nhánh 2: Đang chạy trên trình duyệt Web -> dùng Web Push
+        if (!("Notification" in window)) throw new Error("Trình duyệt này không hỗ trợ Web Push.");
         let permission = Notification.permission;
-        if (permission !== 'granted') {
-          permission = await Notification.requestPermission();
-        }
-        if (permission !== 'granted') {
-          throw new Error("Người dùng từ chối hoặc trình duyệt đang chặn quyền thông báo.");
-        }
+        if (permission !== 'granted') permission = await Notification.requestPermission();
+        if (permission !== 'granted') throw new Error("Quyền thông báo đang bị chặn.");
+
         const registration = await navigator.serviceWorker.ready;
         const currentToken = await getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: registration });
-        if (!currentToken) throw new Error("Google Push Server không trả về Token.");
+        if (!currentToken) throw new Error("Không lấy được Token từ Google.");
 
         savedFcmToken = currentToken;
         localStorage.setItem("h3k_fcm_token", currentToken);
         await setDoc(doc(db, 'family_h3k_tokens', currentToken), {
           token: currentToken,
-          role: currentRole || "Thiết bị",
+          role: currentRole || "Web",
           updatedAt: new Date().toISOString()
         });
         updatePushModalUI();
@@ -1248,7 +1323,7 @@
         updatePushModalUI();
         if (errBox && interactive) {
           errBox.classList.remove('hidden');
-          errBox.innerHTML = `<b>Chi tiết lỗi bắt được:</b> ${err.message}<br>👉 <i>Khắc phục: Tắt VPN/1.1.1.1, mở bằng Chrome/Safari chuẩn, hoặc bật Firebase Cloud Messaging API trên Google Cloud.</i>`;
+          errBox.innerHTML = `<b>Chi tiết lỗi:</b> ${err.message}`;
         }
       }
     };
