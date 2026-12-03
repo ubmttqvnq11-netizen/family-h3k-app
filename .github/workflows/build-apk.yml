@@ -37,11 +37,11 @@ jobs:
       - name: Configure Firebase, Native Services & AndroidManifest
         run: |
           mkdir -p android/app/src/main/java/com/family/h3k
-          cp google-services.json android/app/google-services.json
-          cp native-android/H3kVoiceReceiver.java android/app/src/main/java/com/family/h3k/H3kVoiceReceiver.java
-          cp native-android/H3KMessagingService.java android/app/src/main/java/com/family/h3k/H3KMessagingService.java
+          if [ -f "google-services.json" ]; then
+            cp google-services.json android/app/google-services.json
+          fi
 
-          # Tự động tạo tệp H3kSpeechService.java chuẩn xác 100%
+          # 1. Tạo tệp H3kSpeechService.java (Dịch vụ chạy nổi đọc giọng nói nền)
           cat << 'EOF' > android/app/src/main/java/com/family/h3k/H3kSpeechService.java
           package com.family.h3k;
 
@@ -159,8 +159,144 @@ jobs:
           }
           EOF
 
-          # Cấu hình Gradle và AndroidManifest.xml
+          # 2. Tạo tệp H3kVoiceReceiver.java (Bộ nhận báo thức lịch học nội bộ)
+          cat << 'EOF' > android/app/src/main/java/com/family/h3k/H3kVoiceReceiver.java
+          package com.family.h3k;
+
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.os.Build;
+          import android.os.Bundle;
+          import org.json.JSONObject;
+
+          public class H3kVoiceReceiver extends BroadcastReceiver {
+              @Override
+              public void onReceive(Context context, Intent intent) {
+                  if (intent == null) return;
+
+                  String title = intent.getStringExtra("title");
+                  String body = intent.getStringExtra("body");
+                  String speechText = intent.getStringExtra("speechText");
+
+                  Bundle extras = intent.getExtras();
+                  if (extras != null) {
+                      for (String key : extras.keySet()) {
+                          Object val = extras.get(key);
+                          if (val instanceof String && ((String) val).trim().startsWith("{")) {
+                              try {
+                                  JSONObject json = new JSONObject((String) val);
+                                  if (title == null || title.isEmpty()) title = json.optString("title", "");
+                                  if (body == null || body.isEmpty()) body = json.optString("body", "");
+                                  JSONObject extraObj = json.optJSONObject("extra");
+                                  if (extraObj != null && extraObj.has("speechText")) {
+                                      speechText = extraObj.optString("speechText", "");
+                                  }
+                              } catch (Exception ignored) {}
+                          }
+                      }
+                  }
+
+                  String rawText = (speechText != null && !speechText.trim().isEmpty())
+                      ? speechText
+                      : ((title != null ? title : "") + ". " + (body != null ? body : "")).trim();
+
+                  if (!rawText.isEmpty() && !rawText.equals(".")) {
+                      Intent serviceIntent = new Intent(context, H3kSpeechService.class);
+                      serviceIntent.putExtra("speechText", rawText);
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                          context.startForegroundService(serviceIntent);
+                      } else {
+                          context.startService(serviceIntent);
+                      }
+                  }
+              }
+          }
+          EOF
+
+          # 3. Tạo tệp H3KMessagingService.java (Dịch vụ nhận tin nhắn đẩy từ xa)
+          cat << 'EOF' > android/app/src/main/java/com/family/h3k/H3KMessagingService.java
+          package com.family.h3k;
+
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.os.Build;
+          import androidx.core.app.NotificationCompat;
+          import com.google.firebase.messaging.FirebaseMessagingService;
+          import com.google.firebase.messaging.RemoteMessage;
+
+          public class H3KMessagingService extends FirebaseMessagingService {
+              @Override
+              public void onMessageReceived(RemoteMessage remoteMessage) {
+                  String title = "Family H3K";
+                  String body = "";
+                  String speechText = "";
+
+                  if (remoteMessage.getData().size() > 0) {
+                      if (remoteMessage.getData().containsKey("title")) title = remoteMessage.getData().get("title");
+                      if (remoteMessage.getData().containsKey("body")) body = remoteMessage.getData().get("body");
+                      if (remoteMessage.getData().containsKey("speechText")) speechText = remoteMessage.getData().get("speechText");
+                  }
+                  if (remoteMessage.getNotification() != null) {
+                      if (remoteMessage.getNotification().getTitle() != null) title = remoteMessage.getNotification().getTitle();
+                      if (remoteMessage.getNotification().getBody() != null) body = remoteMessage.getNotification().getBody();
+                  }
+                  if (speechText == null || speechText.trim().isEmpty()) {
+                      speechText = title + ". " + body;
+                  }
+
+                  showLockScreenNotification(title, body);
+
+                  Intent serviceIntent = new Intent(this, H3kSpeechService.class);
+                  serviceIntent.putExtra("speechText", speechText);
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      startForegroundService(serviceIntent);
+                  } else {
+                      startService(serviceIntent);
+                  }
+              }
+
+              private void showLockScreenNotification(String title, String body) {
+                  String channelId = "h3k_voice_channel";
+                  NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      NotificationChannel channel = new NotificationChannel(
+                          channelId, "Thông báo giọng nói Family H3K", NotificationManager.IMPORTANCE_HIGH
+                      );
+                      channel.setLockscreenVisibility(NotificationCompat.VISIBILITY_PUBLIC);
+                      channel.enableVibration(true);
+                      manager.createNotificationChannel(channel);
+                  }
+
+                  Intent intent = new Intent(this, MainActivity.class);
+                  intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                  PendingIntent pendingIntent = PendingIntent.getActivity(
+                      this, 0, intent, PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE
+                  );
+
+                  NotificationCompat.Builder builder = new NotificationCompat.Builder(this, channelId)
+                      .setSmallIcon(android.R.drawable.ic_dialog_info)
+                      .setContentTitle(title)
+                      .setContentText(body)
+                      .setPriority(NotificationCompat.PRIORITY_MAX)
+                      .setCategory(NotificationCompat.CATEGORY_ALARM)
+                      .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                      .setAutoCancel(true)
+                      .setContentIntent(pendingIntent);
+
+                  manager.notify((int) System.currentTimeMillis(), builder.build());
+              }
+          }
+          EOF
+
+          # 4. Cấu hình Gradle và AndroidManifest.xml
           python3 - << 'EOF'
+          import os
+
           root_gradle = "android/build.gradle"
           with open(root_gradle, "r", encoding="utf-8") as f:
               rg = f.read()
@@ -174,7 +310,7 @@ jobs:
               ag = f.read()
           if "firebase-messaging" not in ag:
               ag = ag.replace("dependencies {", "dependencies {\n    implementation 'com.google.firebase:firebase-messaging:24.0.0'", 1)
-          if "com.google.gms.google-services" not in ag:
+          if os.path.exists("android/app/google-services.json") and "com.google.gms.google-services" not in ag:
               ag += "\napply plugin: 'com.google.gms.google-services'\n"
           with open(app_gradle, "w", encoding="utf-8") as f:
               f.write(ag)
