@@ -39,7 +39,6 @@
     .safe-bottom-nav {
       padding-bottom: calc(8px + env(safe-area-inset-bottom, 4px));
     }
-    /* Vùng cuộn độc lập ở giữa - vuốt mượt 100% và không bao giờ bị menu đè */
     #app-scroll-container {
       flex: 1 1 auto;
       overflow-y: auto;
@@ -1164,7 +1163,6 @@
       });
     }
 
-    // Chủ động kéo dữ liệu định kỳ để bắt tin nhắn ngay cả khi Android tạm nghỉ WebSocket lúc tắt màn hình
     setInterval(async () => {
       try {
         const snap = await getDoc(DATA_DOC_REF);
@@ -1178,6 +1176,10 @@
           const snap = await getDoc(DATA_DOC_REF);
           if (snap.exists()) processRemoteData(snap.data());
         } catch (e) {}
+        // Nếu có thông báo vừa kêu lúc khóa máy, tự động đọc lại ngay khi mở sáng màn hình
+        if (lastSpokenMessage && (Date.now() - Number(localStorage.getItem("h3k_last_spoken_ts") || 0) < 120000)) {
+          speakVietnameseText(lastSpokenMessage);
+        }
       }
     });
 
@@ -1199,10 +1201,9 @@
         lastKnownMsgId = latest.id;
         localStorage.setItem("h3k_last_msg_id", String(latest.id));
 
-        // Chỉ hiện thông báo đẩy và đọc ở các máy KHÁC người gửi
         if (latest.sender !== (currentRole || "Cha")) {
           const speechText = `Tin nhắn gia đình từ ${latest.sender}: ${latest.text}`;
-          fireImmediateDeviceNotification(`💬 Tin nhắn từ ${latest.sender}`, latest.text, speechText);
+          fireImmediateDeviceNotification(`Tin nhắn từ ${latest.sender}`, latest.text, speechText);
           document.getElementById('chat-unread-dot').classList.remove('hidden');
         }
       }
@@ -1247,12 +1248,12 @@
       const LocalNotifications = getLocalNotifPlugin();
       if (LocalNotifications) {
         LocalNotifications.addListener('localNotificationReceived', (notif) => {
-          const speech = (notif.extra && notif.extra.speechText) || notif.body || notif.title;
+          const speech = (notif.extra && notif.extra.speechText) || `${notif.title}. ${notif.body}`;
           triggerLoudAlarmAndSpeech(speech);
         });
         LocalNotifications.addListener('localNotificationActionPerformed', (action) => {
           const notif = action.notification || {};
-          const speech = (notif.extra && notif.extra.speechText) || notif.body || notif.title;
+          const speech = (notif.extra && notif.extra.speechText) || `${notif.title}. ${notif.body}`;
           triggerLoudAlarmAndSpeech(speech);
         });
       }
@@ -1304,14 +1305,15 @@
           if (!sch.notify || !sch.start) return;
           const minsBefore = Number(sch.notifyMins ?? 15);
           const timeText = minsBefore > 0 ? `Còn ${minsBefore} phút nữa đến giờ học` : `Đã đến giờ học`;
+          // Viết câu tự nhiên không chứa emoji để hệ thống Android TTS đọc chuẩn tiếng Việt
           const speechText = `Nhắc lịch học của ${sch.student || 'con'}. ${timeText} môn ${sch.subject}, lúc ${sch.start}. ${sch.note ? 'Lưu ý: ' + sch.note : ''}`;
 
           (sch.days || []).forEach(d => {
             const exactDate = computeNextLocalAlarmDate(String(d), sch.start, minsBefore);
             notificationsToSchedule.push({
               id: notifId++,
-              title: `⏰ Nhắc lịch học: ${sch.subject} (${sch.student})`,
-              body: `Lúc ${sch.start}${sch.note ? ' • ' + sch.note : ''}`,
+              title: `Nhắc lịch học của ${sch.student}: ${sch.subject}`,
+              body: `${timeText} lúc ${sch.start}.${sch.note ? ' Lưu ý: ' + sch.note : ''}`,
               channelId: 'h3k_urgent_channel',
               schedule: {
                 at: exactDate,
@@ -1332,7 +1334,6 @@
       }
     }
 
-    // Bộ giám sát cửa sổ 2 phút để đảm bảo không bao giờ bỏ lỡ phút báo thức
     const triggeredAlarmsHistory = JSON.parse(localStorage.getItem("h3k_triggered_alarms") || "{}");
     setInterval(() => {
       const now = new Date();
@@ -1350,7 +1351,6 @@
         let alarmTotalMins = hh * 60 + mm - minsBefore;
         if (alarmTotalMins < 0) alarmTotalMins += 1440;
 
-        // Kích hoạt nếu nằm trong cửa sổ từ phút báo thức đến +1 phút sau đó
         if (nowTotalMins >= alarmTotalMins && nowTotalMins <= alarmTotalMins + 1) {
           const cacheKey = `${todayStr}_${sch.id}_${alarmTotalMins}`;
           if (!triggeredAlarmsHistory[cacheKey]) {
@@ -1359,7 +1359,7 @@
 
             const timeText = minsBefore > 0 ? `Còn ${minsBefore} phút nữa đến giờ học` : `Đã đến giờ học`;
             const speechText = `Nhắc lịch học của ${sch.student || 'con'}. ${timeText} môn ${sch.subject}, lúc ${sch.start}. ${sch.note ? 'Lưu ý: ' + sch.note : ''}`;
-            fireImmediateDeviceNotification(`⏰ Nhắc lịch học: ${sch.subject} (${sch.student})`, `Lúc ${sch.start}${sch.note ? ' • ' + sch.note : ''}`, speechText);
+            fireImmediateDeviceNotification(`Nhắc lịch học của ${sch.student}: ${sch.subject}`, `${timeText} lúc ${sch.start}.${sch.note ? ' Lưu ý: ' + sch.note : ''}`, speechText);
             syncNativeScheduleAlarms();
           }
         }
@@ -1430,12 +1430,11 @@
       }
     };
 
-    // ==================== BỘ ĐỌC GIỌNG NÓI TIẾNG VIỆT (XỬ LÝ CẢ TIN TỰ SOẠN & KHÓA MÁY) ====================
+    // ==================== BỘ ĐỌC GIỌNG NÓI TIẾNG VIỆT ====================
     async function speakVietnameseText(text) {
       const cleanText = String(text || '').trim();
       if (!cleanText) return;
 
-      // Ưu tiên 1: Plugin Android Native TTS (đọc được ngay cả khi tắt màn hình)
       const NativeTTS = getNativeTtsPlugin();
       if (NativeTTS && typeof NativeTTS.speak === 'function') {
         try {
@@ -1446,7 +1445,7 @@
             rate: 0.95,
             pitch: 1.0,
             volume: 1.0,
-            category: 'playback'
+            category: 'alarm'
           });
           return;
         } catch (e) {
@@ -1454,7 +1453,6 @@
         }
       }
 
-      // Ưu tiên 2: Trình duyệt Web Speech API
       if ('speechSynthesis' in window) {
         try {
           window.speechSynthesis.cancel();
@@ -1474,6 +1472,7 @@
     window.triggerLoudAlarmAndSpeech = function(speechText) {
       if (!speechText) return;
       lastSpokenMessage = speechText;
+      localStorage.setItem("h3k_last_spoken_ts", String(Date.now()));
       const banner = document.getElementById('speech-banner');
       document.getElementById('speech-banner-text').innerText = speechText;
       banner.classList.remove('hidden');
@@ -1509,17 +1508,16 @@
     window.sendTestNotification = async function() {
       await registerNativeNotifications(false);
       const testText = "Báo thức gia đình H3K. Hệ thống thông báo đẩy và đọc giọng tiếng Việt đã sẵn sàng.";
-      await fireImmediateDeviceNotification("🔔 Kiểm tra Family H3K", testText, testText);
+      await fireImmediateDeviceNotification("Kiểm tra Family H3K", testText, testText);
       showToast("🔔 Đã bắn thông báo đẩy & đọc giọng tiếng Việt!");
     };
 
-    // ==================== TIN NHẮN GIA ĐÌNH (HỖ TRỢ ĐỌC CẢ TIN TỰ SOẠN) ====================
+    // ==================== TIN NHẮN GIA ĐÌNH ====================
     window.sendFamilyMessage = function() {
       const input = document.getElementById('chat-input-text');
       const text = input.value.trim();
       if (!text) return showToast("Vui lòng nhập nội dung tin nhắn!");
 
-      // Ẩn bàn phím ảo trước để giải phóng kênh âm thanh (AudioFocus) trên Android
       input.blur();
 
       const now = new Date();
@@ -1543,7 +1541,6 @@
       input.value = "";
       saveState();
 
-      // Đọc xác nhận nhẹ trên máy gửi sau khi bàn phím đã hạ xuống (350ms)
       setTimeout(() => {
         speakVietnameseText(`Đã gửi tin nhắn: ${text}`);
       }, 350);
@@ -1575,7 +1572,6 @@
       document.getElementById('tab-' + tabName).classList.remove('hidden');
       document.getElementById('nav-' + tabName).classList.add('dock-active');
 
-      // Cuộn vùng nội dung về đầu trang khi chuyển tab (trừ tab Chat cuộn xuống tin mới nhất)
       const scrollBox = document.getElementById('app-scroll-container');
       if (scrollBox) {
         if (tabName === 'chat') {
