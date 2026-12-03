@@ -40,9 +40,9 @@ jobs:
           cp google-services.json android/app/google-services.json
           cp native-android/H3kVoiceReceiver.java android/app/src/main/java/com/family/h3k/H3kVoiceReceiver.java
           cp native-android/H3KMessagingService.java android/app/src/main/java/com/family/h3k/H3KMessagingService.java
+          cp native-android/H3kSpeechService.java android/app/src/main/java/com/family/h3k/H3kSpeechService.java
 
           python3 - << 'EOF'
-          # 1. Cấu hình Google Services trong project build.gradle
           root_gradle = "android/build.gradle"
           with open(root_gradle, "r", encoding="utf-8") as f:
               rg = f.read()
@@ -51,7 +51,6 @@ jobs:
           with open(root_gradle, "w", encoding="utf-8") as f:
               f.write(rg)
 
-          # 2. Thêm Firebase Messaging & Google Services plugin vào app/build.gradle
           app_gradle = "android/app/build.gradle"
           with open(app_gradle, "r", encoding="utf-8") as f:
               ag = f.read()
@@ -62,7 +61,6 @@ jobs:
           with open(app_gradle, "w", encoding="utf-8") as f:
               f.write(ag)
 
-          # 3. Đăng ký quyền và các Service đọc giọng nói nền trong AndroidManifest.xml
           manifest_path = "android/app/src/main/AndroidManifest.xml"
           with open(manifest_path, "r", encoding="utf-8") as f:
               xml = f.read()
@@ -76,6 +74,7 @@ jobs:
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
               <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
           """
           if "android.permission.WAKE_LOCK" not in xml:
               xml = xml.replace("<application", perms + "\n    <application", 1)
@@ -86,6 +85,11 @@ jobs:
                       <action android:name="com.capacitorjs.plugins.localnotifications.NOTIFICATION_RECEIVER" />
                   </intent-filter>
               </receiver>
+
+              <service
+                  android:name="com.family.h3k.H3kSpeechService"
+                  android:exported="false"
+                  android:foregroundServiceType="mediaPlayback" />
 
               <service
                   android:name="com.family.h3k.H3KMessagingService"
@@ -99,7 +103,7 @@ jobs:
                   android:name="com.google.firebase.messaging.default_notification_channel_id"
                   android:value="h3k_voice_channel" />
           """
-          if "H3KMessagingService" not in xml:
+          if "H3kSpeechService" not in xml:
               xml = xml.replace("</application>", components + "\n    </application>", 1)
 
           with open(manifest_path, "w", encoding="utf-8") as f:
