@@ -23,50 +23,88 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install Compatible Capacitor 6 & Plugins
+      - name: Install Compatible Capacitor 6 & Push Plugins
         run: |
           rm -f package.json package-lock.json
           npm init -y
-          npm install @capacitor/core@^6.1.2 @capacitor/cli@^6.1.2 @capacitor/android@^6.1.2 @capacitor/local-notifications@^6.1.1 @capacitor-community/text-to-speech@^5.1.0 --legacy-peer-deps
+          npm install @capacitor/core@^6.1.2 @capacitor/cli@^6.1.2 @capacitor/android@^6.1.2 @capacitor/local-notifications@^6.1.1 @capacitor/push-notifications@^6.0.2 @capacitor-community/text-to-speech@^5.1.0 --legacy-peer-deps
 
       - name: Initialize Capacitor & Android Project
         run: |
           npx cap init "Family H3K" "com.family.h3k" --web-dir=www
           npx cap add android
 
-      - name: Inject Native Lock-Screen Voice Receiver
+      - name: Configure Firebase, Native Services & AndroidManifest
         run: |
           mkdir -p android/app/src/main/java/com/family/h3k
+          cp google-services.json android/app/google-services.json
           cp native-android/H3kVoiceReceiver.java android/app/src/main/java/com/family/h3k/H3kVoiceReceiver.java
+          cp native-android/H3KMessagingService.java android/app/src/main/java/com/family/h3k/H3KMessagingService.java
 
-          python3 -c '
+          python3 - << 'EOF'
+          # 1. Cấu hình Google Services trong project build.gradle
+          root_gradle = "android/build.gradle"
+          with open(root_gradle, "r", encoding="utf-8") as f:
+              rg = f.read()
+          if "com.google.gms:google-services" not in rg:
+              rg = rg.replace("dependencies {", "dependencies {\n        classpath 'com.google.gms:google-services:4.4.2'", 1)
+          with open(root_gradle, "w", encoding="utf-8") as f:
+              f.write(rg)
+
+          # 2. Thêm Firebase Messaging & Google Services plugin vào app/build.gradle
+          app_gradle = "android/app/build.gradle"
+          with open(app_gradle, "r", encoding="utf-8") as f:
+              ag = f.read()
+          if "firebase-messaging" not in ag:
+              ag = ag.replace("dependencies {", "dependencies {\n    implementation 'com.google.firebase:firebase-messaging:24.0.0'", 1)
+          if "com.google.gms.google-services" not in ag:
+              ag += "\napply plugin: 'com.google.gms.google-services'\n"
+          with open(app_gradle, "w", encoding="utf-8") as f:
+              f.write(ag)
+
+          # 3. Đăng ký quyền và các Service đọc giọng nói nền trong AndroidManifest.xml
           manifest_path = "android/app/src/main/AndroidManifest.xml"
           with open(manifest_path, "r", encoding="utf-8") as f:
               xml = f.read()
 
           perms = """
+              <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.WAKE_LOCK" />
+              <uses-permission android:name="android.permission.VIBRATE" />
               <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
               <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
               <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
           """
           if "android.permission.WAKE_LOCK" not in xml:
               xml = xml.replace("<application", perms + "\n    <application", 1)
 
-          receiver = """
+          components = """
               <receiver android:name="com.family.h3k.H3kVoiceReceiver" android:exported="false">
                   <intent-filter>
                       <action android:name="com.capacitorjs.plugins.localnotifications.NOTIFICATION_RECEIVER" />
                   </intent-filter>
               </receiver>
+
+              <service
+                  android:name="com.family.h3k.H3KMessagingService"
+                  android:exported="false">
+                  <intent-filter>
+                      <action android:name="com.google.firebase.MESSAGING_EVENT" />
+                  </intent-filter>
+              </service>
+
+              <meta-data
+                  android:name="com.google.firebase.messaging.default_notification_channel_id"
+                  android:value="h3k_voice_channel" />
           """
-          if "H3kVoiceReceiver" not in xml:
-              xml = xml.replace("</application>", receiver + "\n    </application>", 1)
+          if "H3KMessagingService" not in xml:
+              xml = xml.replace("</application>", components + "\n    </application>", 1)
 
           with open(manifest_path, "w", encoding="utf-8") as f:
               f.write(xml)
-          '
+          EOF
 
       - name: Sync Web Assets to Android
         run: npx cap sync android
