@@ -24,25 +24,33 @@
     html, body {
       margin: 0;
       padding: 0;
-      min-height: 100vh;
+      width: 100%;
+      height: 100dvh;
+      height: 100vh;
+      overflow: hidden;
       background: linear-gradient(180deg, #f0fdfa 0%, #f8fafc 28%, #f1f5f9 100%);
       color: #0f172a;
-      overflow-x: hidden;
-      overscroll-behavior-y: contain;
-    }
-    body {
-      padding-bottom: calc(96px + env(safe-area-inset-bottom, 12px));
+      display: flex;
+      flex-direction: column;
     }
     .safe-header {
       padding-top: calc(10px + env(safe-area-inset-top, 0px));
     }
-    .safe-dock {
-      bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    .safe-bottom-nav {
+      padding-bottom: calc(8px + env(safe-area-inset-bottom, 4px));
+    }
+    /* Vùng cuộn độc lập ở giữa - vuốt mượt 100% và không bao giờ bị menu đè */
+    #app-scroll-container {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .glass-nav {
-      background: rgba(255, 255, 255, 0.94);
+      background: rgba(255, 255, 255, 0.96);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
     }
@@ -50,31 +58,29 @@
       background: #ffffff;
       border: 1px solid rgba(226, 232, 240, 0.9);
       box-shadow: 0 4px 18px -2px rgba(15, 23, 42, 0.05);
-      transition: transform 0.15s ease;
     }
     .dock-item {
-      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: all 0.18s ease;
       touch-action: manipulation;
     }
     .dock-active {
       background: linear-gradient(135deg, #0d9488 0%, #059669 100%);
       color: #ffffff !important;
-      box-shadow: 0 6px 14px -2px rgba(13, 148, 136, 0.38);
-      transform: translateY(-2px);
+      box-shadow: 0 4px 12px -2px rgba(13, 148, 136, 0.35);
     }
     button, select, input {
       touch-action: manipulation;
     }
     @keyframes modalSlide {
-      from { transform: translateY(24px) scale(0.98); opacity: 0; }
+      from { transform: translateY(20px) scale(0.98); opacity: 0; }
       to { transform: translateY(0) scale(1); opacity: 1; }
     }
     .modal-pop {
-      animation: modalSlide 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation: modalSlide 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
   </style>
 </head>
-<body class="min-h-screen">
+<body>
 
   <!-- ==================== MÀN HÌNH CHỌN VAI TRÒ LẦN ĐẦU ==================== -->
   <div id="role-onboarding-screen" class="fixed inset-0 z-50 bg-gradient-to-br from-teal-600 via-emerald-600 to-cyan-700 hidden items-center justify-center p-5">
@@ -117,8 +123,8 @@
     </div>
   </div>
 
-  <!-- TOP HEADER -->
-  <header class="glass-nav safe-header sticky top-0 z-40 border-b border-teal-100/80 px-4 pb-3">
+  <!-- ==================== PHẦN 1: HEADER CỐ ĐỊNH TRÊN CÙNG ==================== -->
+  <header class="glass-nav safe-header shrink-0 z-30 border-b border-teal-100/80 px-4 pb-2.5">
     <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
         <div class="relative w-10 h-10 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-500 p-0.5 shadow-md overflow-hidden shrink-0">
@@ -152,21 +158,6 @@
     </div>
   </header>
 
-  <!-- BANNER ĐỌC NHẮC LỊCH / TIN NHẮN -->
-  <div id="speech-banner" class="hidden max-w-lg mx-auto px-4 pt-3">
-    <div class="bg-amber-50 border border-amber-300 rounded-2xl p-3 shadow-md flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 animate-bounce">
-          <i data-lucide="volume-2" class="w-4 h-4"></i>
-        </div>
-        <p id="speech-banner-text" class="text-xs font-bold text-amber-950 leading-snug"></p>
-      </div>
-      <button type="button" onclick="replayPendingSpeech()" class="px-3 py-1.5 rounded-xl bg-amber-500 text-white text-[11px] font-extrabold shrink-0 shadow-xs active:scale-95">
-        🔊 Nghe lại
-      </button>
-    </div>
-  </div>
-
   <!-- TOAST NOTIFICATION -->
   <div id="toast" class="fixed top-20 left-4 right-4 z-50 hidden pointer-events-none">
     <div class="max-w-md mx-auto bg-slate-900/95 backdrop-blur-md text-white px-4 py-3 rounded-2xl shadow-2xl border border-white/10 flex items-center gap-3 text-xs font-semibold">
@@ -177,335 +168,352 @@
     </div>
   </div>
 
-  <!-- MAIN WORKSPACE -->
-  <main class="max-w-lg mx-auto px-4 pt-4 space-y-5">
-
-    <!-- ==================== TAB 1: TỔNG QUAN ==================== -->
-    <section id="tab-dashboard" class="space-y-4">
-      <div class="relative rounded-3xl p-5 text-white overflow-hidden shadow-xl shadow-teal-600/20 bg-gradient-to-br from-teal-600 via-emerald-600 to-cyan-600">
-        <div class="relative z-10 flex justify-between items-start">
-          <div>
-            <span id="greeting-time" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-md text-[11px] font-bold tracking-wide text-teal-50">
-              Chào buổi sáng ☀️
-            </span>
-            <h2 id="welcome-user-title" class="text-xl font-extrabold mt-2 tracking-tight">Gia đình H3K</h2>
-            <p id="today-date" class="text-xs text-teal-100/90 font-medium mt-0.5"></p>
+  <!-- ==================== PHẦN 2: VÙNG NỘI DUNG CUỘN ĐỘC LẬP Ở GIỮA ==================== -->
+  <div id="app-scroll-container">
+    <!-- BANNER ĐỌC NHẮC LỊCH / TIN NHẮN -->
+    <div id="speech-banner" class="hidden max-w-lg mx-auto px-4 pt-3">
+      <div class="bg-amber-50 border border-amber-300 rounded-2xl p-3 shadow-md flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 animate-bounce">
+            <i data-lucide="volume-2" class="w-4 h-4"></i>
           </div>
-          <div class="flex -space-x-2">
-            <div class="w-9 h-9 rounded-full bg-amber-300 text-slate-900 font-extrabold text-sm flex items-center justify-center ring-2 ring-teal-500 shadow">👨</div>
-            <div class="w-9 h-9 rounded-full bg-rose-300 text-slate-900 font-extrabold text-sm flex items-center justify-center ring-2 ring-teal-500 shadow">👩</div>
-            <div class="w-9 h-9 rounded-full bg-sky-300 text-slate-900 font-extrabold text-sm flex items-center justify-center ring-2 ring-teal-500 shadow">👦</div>
-            <div class="w-9 h-9 rounded-full bg-lime-300 text-slate-900 font-extrabold text-sm flex items-center justify-center ring-2 ring-teal-500 shadow">🧒</div>
-          </div>
+          <p id="speech-banner-text" class="text-xs font-bold text-amber-950 leading-snug"></p>
         </div>
-
-        <div id="hero-finance-bar" class="relative z-10 mt-4 pt-3.5 border-t border-white/15">
-          <div class="flex justify-between items-center text-xs mb-1.5">
-            <span class="text-teal-50 font-medium">Quỹ tiết kiệm mục tiêu</span>
-            <span id="hero-sav-pct" class="font-extrabold text-amber-300">0%</span>
-          </div>
-          <div class="w-full h-2 bg-black/20 rounded-full overflow-hidden">
-            <div id="hero-sav-bar" class="h-full bg-gradient-to-r from-amber-300 to-yellow-200 rounded-full transition-all duration-500" style="width: 0%"></div>
-          </div>
-        </div>
-        <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
+        <button type="button" onclick="replayPendingSpeech()" class="px-3 py-1.5 rounded-xl bg-amber-500 text-white text-[11px] font-extrabold shrink-0 shadow-xs active:scale-95">
+          🔊 Nghe lại
+        </button>
       </div>
+    </div>
 
-      <!-- Bento Grid -->
-      <div class="grid grid-cols-2 gap-3">
-        <div id="dash-card-savings" onclick="switchTab('finance')" class="bento-card rounded-3xl p-4 cursor-pointer active:scale-95 transition">
-          <div class="flex items-center justify-between mb-3">
-            <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white flex items-center justify-center shadow-md shadow-emerald-500/20">
-              <i data-lucide="piggy-bank" class="w-5 h-5"></i>
+    <main class="max-w-lg mx-auto px-4 pt-4 pb-8 space-y-5">
+
+      <!-- ==================== TAB 1: TỔNG QUAN ==================== -->
+      <section id="tab-dashboard" class="space-y-4">
+        <div class="relative rounded-3xl p-5 text-white overflow-hidden shadow-xl shadow-teal-600/20 bg-gradient-to-br from-teal-600 via-emerald-600 to-cyan-600">
+          <div class="relative z-10 flex justify-between items-start">
+            <div>
+              <span id="greeting-time" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-md text-[11px] font-bold tracking-wide text-teal-50">
+                Chào buổi sáng ☀️
+              </span>
+              <h2 id="welcome-user-title" class="text-xl font-extrabold mt-2 tracking-tight">Gia đình H3K</h2>
+              <p id="today-date" class="text-xs text-teal-100/90 font-medium mt-0.5"></p>
             </div>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Tích lũy</span>
+            <div class="flex -space-x-2">
+              <div class="w-9 h-9 rounded-full bg-amber-300 text-slate-900 font-extrabold text-sm flex items-center justify-center ring-2 ring-teal-500 shadow">👨</div>
+              <div class="w-9 h-9 rounded-full bg-rose-300 text-slate-900 font-extrabold text-sm flex items-center justify-center ring-2 ring-teal-500 shadow">👩</div>
+              <div class="w-9 h-9 rounded-full bg-sky-300 text-slate-900 font-extrabold text-sm flex items-center justify-center ring-2 ring-teal-500 shadow">👦</div>
+              <div class="w-9 h-9 rounded-full bg-lime-300 text-slate-900 font-extrabold text-sm flex items-center justify-center ring-2 ring-teal-500 shadow">🧒</div>
+            </div>
           </div>
-          <p class="text-xs text-slate-500 font-semibold">Quỹ tiết kiệm</p>
-          <p id="dash-savings" class="text-base font-extrabold text-slate-900 mt-0.5 truncate">0 ₫</p>
+
+          <div id="hero-finance-bar" class="relative z-10 mt-4 pt-3.5 border-t border-white/15">
+            <div class="flex justify-between items-center text-xs mb-1.5">
+              <span class="text-teal-50 font-medium">Quỹ tiết kiệm mục tiêu</span>
+              <span id="hero-sav-pct" class="font-extrabold text-amber-300">0%</span>
+            </div>
+            <div class="w-full h-2 bg-black/20 rounded-full overflow-hidden">
+              <div id="hero-sav-bar" class="h-full bg-gradient-to-r from-amber-300 to-yellow-200 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="absolute -right-8 -top-8 w-36 h-36 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
         </div>
 
-        <div id="dash-card-expense" onclick="switchTab('finance')" class="bento-card rounded-3xl p-4 cursor-pointer active:scale-95 transition">
-          <div class="flex items-center justify-between mb-3">
-            <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-orange-500 to-rose-500 text-white flex items-center justify-center shadow-md shadow-orange-500/20">
-              <i data-lucide="wallet" class="w-5 h-5"></i>
+        <!-- Bento Grid -->
+        <div class="grid grid-cols-2 gap-3">
+          <div id="dash-card-savings" onclick="switchTab('finance')" class="bento-card rounded-3xl p-4 cursor-pointer active:scale-95 transition">
+            <div class="flex items-center justify-between mb-3">
+              <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white flex items-center justify-center shadow-md shadow-emerald-500/20">
+                <i data-lucide="piggy-bank" class="w-5 h-5"></i>
+              </div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Tích lũy</span>
             </div>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-50 text-orange-700">Tháng này</span>
+            <p class="text-xs text-slate-500 font-semibold">Quỹ tiết kiệm</p>
+            <p id="dash-savings" class="text-base font-extrabold text-slate-900 mt-0.5 truncate">0 ₫</p>
           </div>
-          <p class="text-xs text-slate-500 font-semibold">Chi tiêu tháng</p>
-          <p id="dash-expense" class="text-base font-extrabold text-slate-900 mt-0.5 truncate">0 ₫</p>
+
+          <div id="dash-card-expense" onclick="switchTab('finance')" class="bento-card rounded-3xl p-4 cursor-pointer active:scale-95 transition">
+            <div class="flex items-center justify-between mb-3">
+              <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-orange-500 to-rose-500 text-white flex items-center justify-center shadow-md shadow-orange-500/20">
+                <i data-lucide="wallet" class="w-5 h-5"></i>
+              </div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-orange-50 text-orange-700">Tháng này</span>
+            </div>
+            <p class="text-xs text-slate-500 font-semibold">Chi tiêu tháng</p>
+            <p id="dash-expense" class="text-base font-extrabold text-slate-900 mt-0.5 truncate">0 ₫</p>
+          </div>
+
+          <div id="dash-card-kid-stars" onclick="switchTab('tasks')" class="hidden bento-card rounded-3xl p-4 cursor-pointer active:scale-95 transition">
+            <div class="flex items-center justify-between mb-3">
+              <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 to-yellow-500 text-white flex items-center justify-center shadow-md">
+                <i data-lucide="star" class="w-5 h-5"></i>
+              </div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">Thành tích</span>
+            </div>
+            <p class="text-xs text-slate-500 font-semibold">Sao tích lũy của con</p>
+            <p id="dash-kid-stars" class="text-base font-extrabold text-amber-600 mt-0.5">0 ⭐</p>
+          </div>
+
+          <div id="dash-card-kid-hw" onclick="switchTab('study')" class="hidden bento-card rounded-3xl p-4 cursor-pointer active:scale-95 transition">
+            <div class="flex items-center justify-between mb-3">
+              <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-purple-500 to-indigo-500 text-white flex items-center justify-center shadow-md">
+                <i data-lucide="pencil-ruler" class="w-5 h-5"></i>
+              </div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700">Bài tập</span>
+            </div>
+            <p class="text-xs text-slate-500 font-semibold">Bài tập chưa xong</p>
+            <p id="dash-kid-hw" class="text-base font-extrabold text-slate-900 mt-0.5">0 bài</p>
+          </div>
+
+          <div onclick="switchTab('study')" class="bento-card rounded-3xl p-4 cursor-pointer active:scale-95 transition">
+            <div class="flex items-center justify-between mb-3">
+              <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-500 text-white flex items-center justify-center shadow-md shadow-sky-500/20">
+                <i data-lucide="book-open-check" class="w-5 h-5"></i>
+              </div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700">Khoa & Khang</span>
+            </div>
+            <p class="text-xs text-slate-500 font-semibold">Lịch học hôm nay</p>
+            <p id="dash-classes" class="text-base font-extrabold text-slate-900 mt-0.5">0 môn</p>
+          </div>
+
+          <div onclick="switchTab('chat')" class="bento-card rounded-3xl p-4 cursor-pointer active:scale-95 transition">
+            <div class="flex items-center justify-between mb-3">
+              <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white flex items-center justify-center shadow-md shadow-violet-500/20">
+                <i data-lucide="message-circle-heart" class="w-5 h-5"></i>
+              </div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-50 text-violet-700">Nhắn cả nhà</span>
+            </div>
+            <p class="text-xs text-slate-500 font-semibold">Tin nhắn gia đình</p>
+            <p id="dash-last-msg" class="text-xs font-extrabold text-slate-800 mt-0.5 truncate">Chưa có tin nhắn</p>
+          </div>
         </div>
 
-        <div id="dash-card-kid-stars" onclick="switchTab('tasks')" class="hidden bento-card rounded-3xl p-4 cursor-pointer active:scale-95 transition">
-          <div class="flex items-center justify-between mb-3">
-            <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 to-yellow-500 text-white flex items-center justify-center shadow-md">
-              <i data-lucide="star" class="w-5 h-5"></i>
-            </div>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">Thành tích</span>
+        <!-- Quick Actions -->
+        <div class="bento-card rounded-3xl p-4">
+          <div class="flex items-center justify-between mb-3 gap-2">
+            <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
+              <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-500"></i> Thao tác nhanh
+            </h3>
+            <button type="button" onclick="openPushModal()" class="text-[11px] font-bold text-teal-700 bg-teal-50 px-2.5 py-1.5 rounded-full flex items-center gap-1 active:scale-95">
+              <i data-lucide="bell-ring" class="w-3 h-3"></i> Kiểm tra chuông
+            </button>
           </div>
-          <p class="text-xs text-slate-500 font-semibold">Sao tích lũy của con</p>
-          <p id="dash-kid-stars" class="text-base font-extrabold text-amber-600 mt-0.5">0 ⭐</p>
+
+          <div id="quick-actions-parent" class="grid grid-cols-3 gap-2.5">
+            <button type="button" onclick="openTransactionModal('expense')" class="flex flex-col items-center justify-center p-3 rounded-2xl bg-gradient-to-b from-orange-50 to-orange-100/60 border border-orange-200/50 text-orange-700 active:scale-95 transition">
+              <div class="w-8 h-8 rounded-xl bg-white shadow-sm flex items-center justify-center text-orange-500 mb-1.5"><i data-lucide="minus-circle" class="w-4 h-4"></i></div>
+              <span class="text-xs font-bold">Ghi chi tiêu</span>
+            </button>
+            <button type="button" onclick="openTransactionModal('income')" class="flex flex-col items-center justify-center p-3 rounded-2xl bg-gradient-to-b from-emerald-50 to-emerald-100/60 border border-emerald-200/50 text-emerald-700 active:scale-95 transition">
+              <div class="w-8 h-8 rounded-xl bg-white shadow-sm flex items-center justify-center text-emerald-600 mb-1.5"><i data-lucide="plus-circle" class="w-4 h-4"></i></div>
+              <span class="text-xs font-bold">Ghi thu nhập</span>
+            </button>
+            <button type="button" onclick="switchTab('chat')" class="flex flex-col items-center justify-center p-3 rounded-2xl bg-gradient-to-b from-violet-50 to-violet-100/60 border border-violet-200/50 text-violet-700 active:scale-95 transition">
+              <div class="w-8 h-8 rounded-xl bg-white shadow-sm flex items-center justify-center text-violet-600 mb-1.5"><i data-lucide="send" class="w-4 h-4"></i></div>
+              <span class="text-xs font-bold">Nhắn cả nhà</span>
+            </button>
+          </div>
+
+          <div id="quick-actions-kid" class="hidden grid-cols-2 gap-2.5">
+            <button type="button" onclick="openHomeworkModal()" class="flex flex-col items-center justify-center p-3 rounded-2xl bg-gradient-to-b from-sky-50 to-sky-100/60 border border-sky-200/50 text-sky-700 active:scale-95 transition">
+              <div class="w-8 h-8 rounded-xl bg-white shadow-sm flex items-center justify-center text-sky-600 mb-1.5"><i data-lucide="book-plus" class="w-4 h-4"></i></div>
+              <span class="text-xs font-bold">Thêm bài tập mới</span>
+            </button>
+            <button type="button" onclick="switchTab('chat')" class="flex flex-col items-center justify-center p-3 rounded-2xl bg-gradient-to-b from-violet-50 to-violet-100/60 border border-violet-200/50 text-violet-700 active:scale-95 transition">
+              <div class="w-8 h-8 rounded-xl bg-white shadow-sm flex items-center justify-center text-violet-600 mb-1.5"><i data-lucide="message-circle" class="w-4 h-4"></i></div>
+              <span class="text-xs font-bold">Nhắn tin Cha Mẹ</span>
+            </button>
+          </div>
         </div>
 
-        <div id="dash-card-kid-hw" onclick="switchTab('study')" class="hidden bento-card rounded-3xl p-4 cursor-pointer active:scale-95 transition">
-          <div class="flex items-center justify-between mb-3">
-            <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-purple-500 to-indigo-500 text-white flex items-center justify-center shadow-md">
-              <i data-lucide="pencil-ruler" class="w-5 h-5"></i>
-            </div>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-50 text-purple-700">Bài tập</span>
-          </div>
-          <p class="text-xs text-slate-500 font-semibold">Bài tập chưa xong</p>
-          <p id="dash-kid-hw" class="text-base font-extrabold text-slate-900 mt-0.5">0 bài</p>
-        </div>
-
-        <div onclick="switchTab('study')" class="bento-card rounded-3xl p-4 cursor-pointer active:scale-95 transition">
-          <div class="flex items-center justify-between mb-3">
-            <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-500 text-white flex items-center justify-center shadow-md shadow-sky-500/20">
-              <i data-lucide="book-open-check" class="w-5 h-5"></i>
-            </div>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700">Khoa & Khang</span>
-          </div>
-          <p class="text-xs text-slate-500 font-semibold">Lịch học hôm nay</p>
-          <p id="dash-classes" class="text-base font-extrabold text-slate-900 mt-0.5">0 môn</p>
-        </div>
-
-        <div onclick="switchTab('chat')" class="bento-card rounded-3xl p-4 cursor-pointer active:scale-95 transition">
-          <div class="flex items-center justify-between mb-3">
-            <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white flex items-center justify-center shadow-md shadow-violet-500/20">
-              <i data-lucide="message-circle-heart" class="w-5 h-5"></i>
-            </div>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-50 text-violet-700">Nhắn cả nhà</span>
-          </div>
-          <p class="text-xs text-slate-500 font-semibold">Tin nhắn gia đình</p>
-          <p id="dash-last-msg" class="text-xs font-extrabold text-slate-800 mt-0.5 truncate">Chưa có tin nhắn</p>
-        </div>
-      </div>
-
-      <!-- Quick Actions -->
-      <div class="bento-card rounded-3xl p-4">
-        <div class="flex items-center justify-between mb-3 gap-2">
-          <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-            <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-500"></i> Thao tác nhanh
+        <!-- Today Timeline -->
+        <div class="bento-card rounded-3xl p-4 space-y-3">
+          <h3 class="font-extrabold text-slate-800 text-sm flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-rose-500"></span> Lịch trình & Nhắc nhở hôm nay
           </h3>
-          <button type="button" onclick="openPushModal()" class="text-[11px] font-bold text-teal-700 bg-teal-50 px-2.5 py-1.5 rounded-full flex items-center gap-1 active:scale-95">
-            <i data-lucide="bell-ring" class="w-3 h-3"></i> Kiểm tra chuông
-          </button>
+          <div id="dash-highlights" class="space-y-2"></div>
         </div>
+      </section>
 
-        <div id="quick-actions-parent" class="grid grid-cols-3 gap-2.5">
-          <button type="button" onclick="openTransactionModal('expense')" class="flex flex-col items-center justify-center p-3 rounded-2xl bg-gradient-to-b from-orange-50 to-orange-100/60 border border-orange-200/50 text-orange-700 active:scale-95 transition">
-            <div class="w-8 h-8 rounded-xl bg-white shadow-sm flex items-center justify-center text-orange-500 mb-1.5"><i data-lucide="minus-circle" class="w-4 h-4"></i></div>
-            <span class="text-xs font-bold">Ghi chi tiêu</span>
-          </button>
-          <button type="button" onclick="openTransactionModal('income')" class="flex flex-col items-center justify-center p-3 rounded-2xl bg-gradient-to-b from-emerald-50 to-emerald-100/60 border border-emerald-200/50 text-emerald-700 active:scale-95 transition">
-            <div class="w-8 h-8 rounded-xl bg-white shadow-sm flex items-center justify-center text-emerald-600 mb-1.5"><i data-lucide="plus-circle" class="w-4 h-4"></i></div>
-            <span class="text-xs font-bold">Ghi thu nhập</span>
-          </button>
-          <button type="button" onclick="switchTab('chat')" class="flex flex-col items-center justify-center p-3 rounded-2xl bg-gradient-to-b from-violet-50 to-violet-100/60 border border-violet-200/50 text-violet-700 active:scale-95 transition">
-            <div class="w-8 h-8 rounded-xl bg-white shadow-sm flex items-center justify-center text-violet-600 mb-1.5"><i data-lucide="send" class="w-4 h-4"></i></div>
-            <span class="text-xs font-bold">Nhắn cả nhà</span>
-          </button>
-        </div>
-
-        <div id="quick-actions-kid" class="hidden grid-cols-2 gap-2.5">
-          <button type="button" onclick="openHomeworkModal()" class="flex flex-col items-center justify-center p-3 rounded-2xl bg-gradient-to-b from-sky-50 to-sky-100/60 border border-sky-200/50 text-sky-700 active:scale-95 transition">
-            <div class="w-8 h-8 rounded-xl bg-white shadow-sm flex items-center justify-center text-sky-600 mb-1.5"><i data-lucide="book-plus" class="w-4 h-4"></i></div>
-            <span class="text-xs font-bold">Thêm bài tập mới</span>
-          </button>
-          <button type="button" onclick="switchTab('chat')" class="flex flex-col items-center justify-center p-3 rounded-2xl bg-gradient-to-b from-violet-50 to-violet-100/60 border border-violet-200/50 text-violet-700 active:scale-95 transition">
-            <div class="w-8 h-8 rounded-xl bg-white shadow-sm flex items-center justify-center text-violet-600 mb-1.5"><i data-lucide="message-circle" class="w-4 h-4"></i></div>
-            <span class="text-xs font-bold">Nhắn tin Cha Mẹ</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Today Timeline -->
-      <div class="bento-card rounded-3xl p-4 space-y-3">
-        <h3 class="font-extrabold text-slate-800 text-sm flex items-center gap-2">
-          <span class="w-2 h-2 rounded-full bg-rose-500"></span> Lịch trình & Nhắc nhở hôm nay
-        </h3>
-        <div id="dash-highlights" class="space-y-2"></div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 2: TÀI CHÍNH GIA ĐÌNH ==================== -->
-    <section id="tab-finance" class="hidden space-y-4">
-      <div class="relative rounded-3xl p-5 text-white shadow-xl shadow-emerald-600/20 bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-700 overflow-hidden">
-        <div class="relative z-10 flex justify-between items-start">
-          <div>
-            <span class="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-emerald-100 bg-white/10 px-2.5 py-0.5 rounded-full">
-              <i data-lucide="shield-check" class="w-3 h-3"></i> Quỹ tích lũy H3K
-            </span>
-            <h3 id="fin-savings-amount" class="text-3xl font-extrabold mt-2 tracking-tight">0 ₫</h3>
+      <!-- ==================== TAB 2: TÀI CHÍNH GIA ĐÌNH ==================== -->
+      <section id="tab-finance" class="hidden space-y-4">
+        <div class="relative rounded-3xl p-5 text-white shadow-xl shadow-emerald-600/20 bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-700 overflow-hidden">
+          <div class="relative z-10 flex justify-between items-start">
+            <div>
+              <span class="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-emerald-100 bg-white/10 px-2.5 py-0.5 rounded-full">
+                <i data-lucide="shield-check" class="w-3 h-3"></i> Quỹ tích lũy H3K
+              </span>
+              <h3 id="fin-savings-amount" class="text-3xl font-extrabold mt-2 tracking-tight">0 ₫</h3>
+            </div>
+            <button type="button" onclick="openSavingsModal()" class="bg-white text-emerald-700 active:bg-emerald-50 px-3.5 py-2 rounded-2xl text-xs font-extrabold shadow-md active:scale-95 transition flex items-center gap-1">
+              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Điều chỉnh
+            </button>
           </div>
-          <button type="button" onclick="openSavingsModal()" class="bg-white text-emerald-700 active:bg-emerald-50 px-3.5 py-2 rounded-2xl text-xs font-extrabold shadow-md active:scale-95 transition flex items-center gap-1">
-            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i> Điều chỉnh
-          </button>
-        </div>
 
-        <div class="relative z-10 mt-5">
-          <div class="flex justify-between text-xs mb-1.5 font-semibold text-emerald-50">
-            <span>Mục tiêu: <b id="fin-savings-goal" class="text-white">50.000.000 ₫</b></span>
-            <span id="fin-savings-percent" class="text-amber-300 font-extrabold">0%</span>
-          </div>
-          <div class="w-full h-3 bg-black/25 rounded-full overflow-hidden p-0.5">
-            <div id="fin-savings-bar" class="h-full bg-gradient-to-r from-amber-300 to-yellow-200 rounded-full transition-all duration-500" style="width: 0%"></div>
+          <div class="relative z-10 mt-5">
+            <div class="flex justify-between text-xs mb-1.5 font-semibold text-emerald-50">
+              <span>Mục tiêu: <b id="fin-savings-goal" class="text-white">50.000.000 ₫</b></span>
+              <span id="fin-savings-percent" class="text-amber-300 font-extrabold">0%</span>
+            </div>
+            <div class="w-full h-3 bg-black/25 rounded-full overflow-hidden p-0.5">
+              <div id="fin-savings-bar" class="h-full bg-gradient-to-r from-amber-300 to-yellow-200 rounded-full transition-all duration-500" style="width: 0%"></div>
+            </div>
           </div>
         </div>
-      </div>
 
-      <!-- Biểu đồ Thu - Chi 12 tháng -->
-      <div class="bento-card rounded-3xl p-4 space-y-3">
+        <!-- Biểu đồ Thu - Chi 12 tháng -->
+        <div class="bento-card rounded-3xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-extrabold text-slate-800 text-sm">Biểu đồ Thu - Chi 12 tháng</h3>
+              <p class="text-[11px] text-slate-500 font-medium">So sánh dòng tiền theo từng tháng</p>
+            </div>
+            <select id="chart-year-select" onchange="renderAnnualChart()" class="text-xs bg-teal-50 text-teal-800 border border-teal-200/70 rounded-xl px-2.5 py-1.5 font-extrabold outline-none">
+              <option value="2026" selected>Năm 2026</option>
+              <option value="2025">Năm 2025</option>
+              <option value="2027">Năm 2027</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-2.5 rounded-2xl bg-emerald-50/80 border border-emerald-100">
+              <p class="text-[10px] font-bold text-emerald-700 uppercase">Tổng Thu Năm</p>
+              <p id="year-total-income" class="text-sm font-extrabold text-emerald-700 mt-0.5">0 ₫</p>
+            </div>
+            <div class="p-2.5 rounded-2xl bg-rose-50/80 border border-rose-100">
+              <p class="text-[10px] font-bold text-rose-700 uppercase">Tổng Chi Năm</p>
+              <p id="year-total-expense" class="text-sm font-extrabold text-rose-600 mt-0.5">0 ₫</p>
+            </div>
+          </div>
+          <div class="h-52 w-full"><canvas id="annualChart"></canvas></div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="openTransactionModal('income')" class="py-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-2xl text-xs font-extrabold shadow-md flex items-center justify-center gap-1.5 active:scale-95">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i> Thêm khoản Thu
+          </button>
+          <button type="button" onclick="openTransactionModal('expense')" class="py-3 bg-gradient-to-r from-orange-500 to-rose-500 text-white rounded-2xl text-xs font-extrabold shadow-md flex items-center justify-center gap-1.5 active:scale-95">
+            <i data-lucide="minus-circle" class="w-4 h-4"></i> Thêm khoản Chi
+          </button>
+        </div>
+
+        <div class="bento-card rounded-3xl p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-extrabold text-slate-800 text-sm">Lịch sử Thu - Chi</h3>
+            <select id="filter-category" onchange="renderFinance()" class="text-xs bg-slate-100 border border-slate-200/80 rounded-xl px-2.5 py-1.5 font-bold text-slate-700 outline-none">
+              <option value="all">Tất cả giao dịch</option>
+              <option value="income">➕ Chỉ khoản Thu</option>
+              <option value="expense">➖ Chỉ khoản Chi</option>
+              <option value="Ăn uống">🍜 Ăn uống</option>
+              <option value="Học tập">📚 Học tập</option>
+              <option value="Hóa đơn">⚡ Hóa đơn</option>
+              <option value="Mua sắm">🛍️ Mua sắm</option>
+            </select>
+          </div>
+          <div id="expense-list" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: VIỆC HỌC CỦA CON ==================== -->
+      <section id="tab-study" class="hidden space-y-4">
         <div class="flex items-center justify-between">
           <div>
-            <h3 class="font-extrabold text-slate-800 text-sm">Biểu đồ Thu - Chi 12 tháng</h3>
-            <p class="text-[11px] text-slate-500 font-medium">So sánh dòng tiền theo từng tháng</p>
+            <h2 class="font-extrabold text-slate-900 text-lg tracking-tight">Lịch Học Khoa & Khang 🎓</h2>
+            <p class="text-xs text-slate-500 font-medium">Báo thức chuẩn giờ & đọc ghi chú tự động</p>
           </div>
-          <select id="chart-year-select" onchange="renderAnnualChart()" class="text-xs bg-teal-50 text-teal-800 border border-teal-200/70 rounded-xl px-2.5 py-1.5 font-extrabold outline-none">
-            <option value="2026" selected>Năm 2026</option>
-            <option value="2025">Năm 2025</option>
-            <option value="2027">Năm 2027</option>
-          </select>
+          <button type="button" onclick="openScheduleModal()" class="bg-gradient-to-r from-sky-500 to-indigo-500 text-white px-3.5 py-2.5 rounded-2xl text-xs font-extrabold shadow-md flex items-center gap-1 active:scale-95">
+            <i data-lucide="plus" class="w-4 h-4"></i> Thêm lịch
+          </button>
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div class="p-2.5 rounded-2xl bg-emerald-50/80 border border-emerald-100">
-            <p class="text-[10px] font-bold text-emerald-700 uppercase">Tổng Thu Năm</p>
-            <p id="year-total-income" class="text-sm font-extrabold text-emerald-700 mt-0.5">0 ₫</p>
+
+        <div class="flex gap-2">
+          <button type="button" onclick="setStudentFilter('all')" id="stu-all" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-800 text-white">Tất cả</button>
+          <button type="button" onclick="setStudentFilter('Khoa')" id="stu-Khoa" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-white text-slate-600 border border-slate-200">👦 Anh Khoa</button>
+          <button type="button" onclick="setStudentFilter('Khang')" id="stu-Khang" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-white text-slate-600 border border-slate-200">🧒 Bé Khang</button>
+        </div>
+
+        <div id="schedule-list" class="space-y-2.5"></div>
+
+        <div class="bento-card rounded-3xl p-4">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-extrabold text-slate-800 text-sm flex items-center gap-2">
+              <span class="w-7 h-7 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center"><i data-lucide="pencil-ruler" class="w-4 h-4"></i></span>
+              Bài tập về nhà & Lịch thi
+            </h3>
+            <button type="button" onclick="openHomeworkModal()" class="text-xs font-extrabold text-sky-600 bg-sky-50 px-3 py-1.5 rounded-xl active:scale-95">+ Thêm mới</button>
           </div>
-          <div class="p-2.5 rounded-2xl bg-rose-50/80 border border-rose-100">
-            <p class="text-[10px] font-bold text-rose-700 uppercase">Tổng Chi Năm</p>
-            <p id="year-total-expense" class="text-sm font-extrabold text-rose-600 mt-0.5">0 ₫</p>
+          <div id="homework-list" class="space-y-2.5"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: NHIỆM VỤ GIA ĐÌNH ==================== -->
+      <section id="tab-tasks" class="hidden space-y-4">
+        <div class="relative rounded-3xl p-4 text-white shadow-xl shadow-amber-500/20 bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500 overflow-hidden">
+          <div class="relative z-10 flex items-center justify-between mb-3">
+            <h3 class="font-extrabold text-sm flex items-center gap-2">
+              <i data-lucide="crown" class="w-5 h-5 text-yellow-200"></i> Bảng Vàng Tích Sao H3K
+            </h3>
+            <span class="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">Thi đua cả nhà</span>
           </div>
+          <div id="star-board" class="relative z-10 grid grid-cols-5 gap-1.5 text-center"></div>
         </div>
-        <div class="h-52 w-full"><canvas id="annualChart"></canvas></div>
-      </div>
 
-      <div class="grid grid-cols-2 gap-2.5">
-        <button type="button" onclick="openTransactionModal('income')" class="py-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-2xl text-xs font-extrabold shadow-md flex items-center justify-center gap-1.5 active:scale-95">
-          <i data-lucide="plus-circle" class="w-4 h-4"></i> Thêm khoản Thu
-        </button>
-        <button type="button" onclick="openTransactionModal('expense')" class="py-3 bg-gradient-to-r from-orange-500 to-rose-500 text-white rounded-2xl text-xs font-extrabold shadow-md flex items-center justify-center gap-1.5 active:scale-95">
-          <i data-lucide="minus-circle" class="w-4 h-4"></i> Thêm khoản Chi
-        </button>
-      </div>
-
-      <div class="bento-card rounded-3xl p-4">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="font-extrabold text-slate-800 text-sm">Lịch sử Thu - Chi</h3>
-          <select id="filter-category" onchange="renderFinance()" class="text-xs bg-slate-100 border border-slate-200/80 rounded-xl px-2.5 py-1.5 font-bold text-slate-700 outline-none">
-            <option value="all">Tất cả giao dịch</option>
-            <option value="income">➕ Chỉ khoản Thu</option>
-            <option value="expense">➖ Chỉ khoản Chi</option>
-            <option value="Ăn uống">🍜 Ăn uống</option>
-            <option value="Học tập">📚 Học tập</option>
-            <option value="Hóa đơn">⚡ Hóa đơn</option>
-            <option value="Mua sắm">🛍️ Mua sắm</option>
-          </select>
+        <div class="bento-card rounded-3xl p-4">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="font-extrabold text-slate-800 text-sm">Danh sách nhiệm vụ</h3>
+              <p class="text-[11px] text-slate-500">Chạm ô vuông để hoàn thành & nhận sao thưởng</p>
+            </div>
+            <button type="button" onclick="openTaskModal()" class="bg-gradient-to-r from-teal-600 to-emerald-600 text-white px-3.5 py-2.5 rounded-2xl text-xs font-extrabold shadow-md flex items-center gap-1 active:scale-95">
+              <i data-lucide="plus" class="w-4 h-4"></i> Giao việc
+            </button>
+          </div>
+          <div id="task-list" class="space-y-2.5"></div>
         </div>
-        <div id="expense-list" class="space-y-2.5 max-h-80 overflow-y-auto no-scrollbar"></div>
-      </div>
-    </section>
+      </section>
 
-    <!-- ==================== TAB 3: VIỆC HỌC CỦA CON ==================== -->
-    <section id="tab-study" class="hidden space-y-4">
-      <div class="flex items-center justify-between">
-        <div>
-          <h2 class="font-extrabold text-slate-900 text-lg tracking-tight">Lịch Học Khoa & Khang 🎓</h2>
-          <p class="text-xs text-slate-500 font-medium">Báo thức chuẩn giờ địa phương & đọc ghi chú</p>
-        </div>
-        <button type="button" onclick="openScheduleModal()" class="bg-gradient-to-r from-sky-500 to-indigo-500 text-white px-3.5 py-2.5 rounded-2xl text-xs font-extrabold shadow-md flex items-center gap-1 active:scale-95">
-          <i data-lucide="plus" class="w-4 h-4"></i> Thêm lịch
-        </button>
-      </div>
-
-      <div class="flex gap-2">
-        <button type="button" onclick="setStudentFilter('all')" id="stu-all" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-800 text-white">Tất cả</button>
-        <button type="button" onclick="setStudentFilter('Khoa')" id="stu-Khoa" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-white text-slate-600 border border-slate-200">👦 Anh Khoa</button>
-        <button type="button" onclick="setStudentFilter('Khang')" id="stu-Khang" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-white text-slate-600 border border-slate-200">🧒 Bé Khang</button>
-      </div>
-
-      <div id="schedule-list" class="space-y-2.5"></div>
-
-      <div class="bento-card rounded-3xl p-4">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="font-extrabold text-slate-800 text-sm flex items-center gap-2">
-            <span class="w-7 h-7 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center"><i data-lucide="pencil-ruler" class="w-4 h-4"></i></span>
-            Bài tập về nhà & Lịch thi
-          </h3>
-          <button type="button" onclick="openHomeworkModal()" class="text-xs font-extrabold text-sky-600 bg-sky-50 px-3 py-1.5 rounded-xl active:scale-95">+ Thêm mới</button>
-        </div>
-        <div id="homework-list" class="space-y-2.5"></div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 4: NHIỆM VỤ GIA ĐÌNH ==================== -->
-    <section id="tab-tasks" class="hidden space-y-4">
-      <div class="relative rounded-3xl p-4 text-white shadow-xl shadow-amber-500/20 bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500 overflow-hidden">
-        <div class="relative z-10 flex items-center justify-between mb-3">
-          <h3 class="font-extrabold text-sm flex items-center gap-2">
-            <i data-lucide="crown" class="w-5 h-5 text-yellow-200"></i> Bảng Vàng Tích Sao H3K
-          </h3>
-          <span class="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">Thi đua cả nhà</span>
-        </div>
-        <div id="star-board" class="relative z-10 grid grid-cols-5 gap-1.5 text-center"></div>
-      </div>
-
-      <div class="bento-card rounded-3xl p-4">
-        <div class="flex items-center justify-between mb-3">
+      <!-- ==================== TAB 5: TIN NHẮN GIA ĐÌNH ==================== -->
+      <section id="tab-chat" class="hidden space-y-3">
+        <div class="relative rounded-3xl p-4 text-white shadow-lg bg-gradient-to-r from-violet-600 to-fuchsia-600 flex items-center justify-between">
           <div>
-            <h3 class="font-extrabold text-slate-800 text-sm">Danh sách nhiệm vụ</h3>
-            <p class="text-[11px] text-slate-500">Chạm ô vuông để hoàn thành & nhận sao thưởng</p>
+            <h2 class="font-extrabold text-base flex items-center gap-1.5">
+              <i data-lucide="message-circle-heart" class="w-5 h-5"></i> Bảng Tin Gia Đình H3K
+            </h2>
+            <p class="text-[11px] text-violet-100 mt-0.5">Tin nhắn sẽ bật thông báo đẩy & đọc rõ trên các máy khác</p>
           </div>
-          <button type="button" onclick="openTaskModal()" class="bg-gradient-to-r from-teal-600 to-emerald-600 text-white px-3.5 py-2.5 rounded-2xl text-xs font-extrabold shadow-md flex items-center gap-1 active:scale-95">
-            <i data-lucide="plus" class="w-4 h-4"></i> Giao việc
+          <button type="button" onclick="clearOldMessages()" class="px-2.5 py-1.5 rounded-xl bg-white/15 text-[11px] font-bold text-white active:scale-95">
+            Dọn bớt
           </button>
         </div>
-        <div id="task-list" class="space-y-2.5"></div>
-      </div>
-    </section>
 
-    <!-- ==================== TAB 5: TIN NHẮN GIA ĐÌNH ==================== -->
-    <section id="tab-chat" class="hidden space-y-3">
-      <div class="relative rounded-3xl p-4 text-white shadow-lg bg-gradient-to-r from-violet-600 to-fuchsia-600 flex items-center justify-between">
-        <div>
-          <h2 class="font-extrabold text-base flex items-center gap-1.5">
-            <i data-lucide="message-circle-heart" class="w-5 h-5"></i> Bảng Tin Gia Đình H3K
-          </h2>
-          <p class="text-[11px] text-violet-100 mt-0.5">Gửi tin nhắn sẽ hiện thông báo đẩy & đọc trên các máy khác</p>
+        <!-- Khung hiển thị tin nhắn -->
+        <div class="bento-card rounded-3xl p-3.5 space-y-3">
+          <div id="family-chat-list" class="space-y-2.5 min-h-[200px]">
+            <p class="text-xs text-center text-slate-400 py-8">Chưa có tin nhắn nào. Hãy gửi lời nhắn đầu tiên cho cả nhà! 💬</p>
+          </div>
+
+          <!-- Gợi ý nhắn nhanh -->
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pt-2 border-t border-slate-100">
+            <button type="button" onclick="sendQuickChat('Con đã đến lớp an toàn rồi ạ!')" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-sky-50 text-sky-700 text-[11px] font-bold border border-sky-100 active:scale-95">🏫 Đến lớp an toàn</button>
+            <button type="button" onclick="sendQuickChat('Con đã tan học, đang đợi ở cổng trường.')" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-700 text-[11px] font-bold border border-amber-100 active:scale-95">🎒 Đã tan học</button>
+            <button type="button" onclick="sendQuickChat('Cả nhà chuẩn bị ăn cơm nhé!')" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-100 active:scale-95">🍚 Chuẩn bị ăn cơm</button>
+            <button type="button" onclick="sendQuickChat('Bố/Mẹ đang trên đường tới đón con.')" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-violet-50 text-violet-700 text-[11px] font-bold border border-violet-100 active:scale-95">🛵 Đang tới đón</button>
+          </div>
+
+          <!-- Ô nhập tin nhắn tự soạn -->
+          <div class="flex items-center gap-2 pt-1">
+            <input type="text" id="chat-input-text" onkeydown="if(event.key==='Enter'){ event.preventDefault(); sendFamilyMessage(); }" placeholder="Nhập lời nhắn cho cả nhà..." class="flex-1 px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm outline-none focus:border-violet-500">
+            <button type="button" onclick="sendFamilyMessage()" class="px-4 py-3 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-extrabold text-xs flex items-center gap-1 shadow-md active:scale-95 shrink-0">
+              <i data-lucide="send" class="w-4 h-4"></i> Gửi
+            </button>
+          </div>
         </div>
-        <button type="button" onclick="clearOldMessages()" class="px-2.5 py-1.5 rounded-xl bg-white/15 text-[11px] font-bold text-white active:scale-95">
-          Dọn bớt
-        </button>
-      </div>
+      </section>
 
-      <!-- Khung hiển thị tin nhắn -->
-      <div class="bento-card rounded-3xl p-3.5 space-y-3">
-        <div id="family-chat-list" class="space-y-2.5 max-h-[46vh] overflow-y-auto no-scrollbar pr-0.5">
-          <p class="text-xs text-center text-slate-400 py-8">Chưa có tin nhắn nào. Hãy gửi lời nhắn đầu tiên cho cả nhà! 💬</p>
-        </div>
+    </main>
+  </div>
 
-        <!-- Gợi ý nhắn nhanh -->
-        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pt-1 border-t border-slate-100">
-          <button type="button" onclick="sendQuickChat('Con đã đến lớp an toàn rồi ạ!')" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-sky-50 text-sky-700 text-[11px] font-bold border border-sky-100 active:scale-95">🏫 Đến lớp an toàn</button>
-          <button type="button" onclick="sendQuickChat('Con đã tan học, đang đợi ở cổng trường.')" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-700 text-[11px] font-bold border border-amber-100 active:scale-95">🎒 Đã tan học</button>
-          <button type="button" onclick="sendQuickChat('Cả nhà chuẩn bị ăn cơm nhé!')" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-100 active:scale-95">🍚 Chuẩn bị ăn cơm</button>
-          <button type="button" onclick="sendQuickChat('Bố/Mẹ đang trên đường tới đón con.')" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-violet-50 text-violet-700 text-[11px] font-bold border border-violet-100 active:scale-95">🛵 Đang tới đón</button>
-        </div>
-
-        <!-- Ô nhập tin nhắn -->
-        <div class="flex items-center gap-2 pt-1">
-          <input type="text" id="chat-input-text" onkeydown="if(event.key==='Enter') sendFamilyMessage()" placeholder="Nhập lời nhắn cho cả nhà..." class="flex-1 px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm outline-none focus:border-violet-500">
-          <button type="button" onclick="sendFamilyMessage()" class="px-4 py-3 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-extrabold text-xs flex items-center gap-1 shadow-md active:scale-95 shrink-0">
-            <i data-lucide="send" class="w-4 h-4"></i> Gửi
-          </button>
-        </div>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- FLOATING BOTTOM NAVIGATION DOCK -->
-  <nav class="fixed safe-dock left-3 right-3 z-40">
-    <div id="bottom-dock-grid" class="max-w-md mx-auto glass-nav border border-slate-200/90 rounded-3xl p-1.5 shadow-[0_10px_30px_rgba(15,23,42,0.12)] grid grid-cols-5 gap-1">
+  <!-- ==================== PHẦN 3: THANH MENU NẰM RIÊNG BIỆT Ở CUỐI TRANG ==================== -->
+  <nav class="shrink-0 glass-nav safe-bottom-nav border-t border-slate-200/90 px-3 pt-1.5 z-30 shadow-[0_-4px_20px_rgba(15,23,42,0.06)]">
+    <div id="bottom-dock-grid" class="max-w-md mx-auto grid grid-cols-5 gap-1">
       <button type="button" onclick="switchTab('dashboard')" id="nav-dashboard" class="dock-item dock-active flex flex-col items-center justify-center py-2 rounded-2xl text-slate-500">
         <i data-lucide="layout-grid" class="w-4 h-4"></i>
         <span class="text-[10px] font-extrabold mt-1">Tổng quan</span>
@@ -897,7 +905,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDzHChp6u3ifr-Vk_KclEgsyQvRBoA7GTw",
@@ -914,10 +922,8 @@
     const db = getFirestore(app);
 
     const DATA_DOC_REF = doc(db, "family_h3k_data", "main_state");
-    let savedFcmToken = localStorage.getItem("h3k_fcm_token") || "";
-    const todayISO = new Date().toISOString().split('T')[0];
+    const getTodayISO = () => new Date().toISOString().split('T')[0];
 
-const getPushPlugin = () => null;
     const getLocalNotifPlugin = () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
     const getNativeTtsPlugin = () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech;
 
@@ -1045,15 +1051,15 @@ const getPushPlugin = () => null;
       savings: 15000000,
       savingsGoal: 50000000,
       expenses: [
-        { id: 1, type: "income", amount: 25000000, note: "Lương tháng gia đình", category: "Lương/Thưởng", who: "Bố", isoDate: todayISO, date: new Date().toLocaleDateString('vi-VN') },
-        { id: 2, type: "expense", amount: 250000, note: "Mua sách vở cho Khoa & Khang", category: "Học tập", who: "Mẹ", isoDate: todayISO, date: new Date().toLocaleDateString('vi-VN') }
+        { id: 1, type: "income", amount: 25000000, note: "Lương tháng gia đình", category: "Lương/Thưởng", who: "Bố", isoDate: getTodayISO(), date: new Date().toLocaleDateString('vi-VN') },
+        { id: 2, type: "expense", amount: 250000, note: "Mua sách vở cho Khoa & Khang", category: "Học tập", who: "Mẹ", isoDate: getTodayISO(), date: new Date().toLocaleDateString('vi-VN') }
       ],
       schedules: [
         { id: 101, student: "Khoa", days: ["2", "4", "6"], start: "07:30", end: "09:00", subject: "Toán & Tiếng Việt", note: "Mang bộ thước kẻ", notify: true, notifyMins: 15 },
         { id: 102, student: "Khang", days: ["3", "5"], start: "17:30", end: "19:00", subject: "Tiếng Anh thiếu nhi", note: "Trung tâm Anh ngữ", notify: true, notifyMins: 15 }
       ],
       homeworks: [
-        { id: 201, student: "Khoa", title: "Hoàn thành phiếu bài tập Toán", due: todayISO, done: false }
+        { id: 201, student: "Khoa", title: "Hoàn thành phiếu bài tập Toán", due: getTodayISO(), done: false }
       ],
       tasks: [
         { id: 301, title: "Sắp xếp bàn học gọn gàng", who: "Khoa", stars: 2, done: false },
@@ -1128,31 +1134,52 @@ const getPushPlugin = () => null;
       return result.charAt(0).toUpperCase() + result.slice(1) + " đồng";
     }
 
-    // ==================== KẾT NỐI FIRESTORE & ĐỒNG BỘ TIN NHẮN ====================
+    // ==================== KẾT NỐI FIRESTORE & ĐỒNG BỘ NỀN ====================
+    function processRemoteData(data) {
+      if (!data) return;
+      if (Array.isArray(data.schedules)) {
+        data.schedules = data.schedules.map(s => ({
+          ...s,
+          days: Array.isArray(s.days) ? s.days : (s.day ? [String(s.day)] : ["2"])
+        }));
+      }
+      appState = { ...appState, ...data, messages: Array.isArray(data.messages) ? data.messages : [] };
+      handleIncomingFamilyMessages(appState.messages);
+      syncNativeScheduleAlarms();
+      renderAll();
+    }
+
     function startFirestoreSync() {
       onSnapshot(DATA_DOC_REF, (snap) => {
         document.getElementById("sync-status").innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Đã đồng bộ đám mây`;
         document.getElementById("sync-status").className = "text-[10px] text-emerald-600 font-semibold flex items-center gap-1 mt-0.5";
         if (snap.exists()) {
-          const data = snap.data();
-          if (Array.isArray(data.schedules)) {
-            data.schedules = data.schedules.map(s => ({
-              ...s,
-              days: Array.isArray(s.days) ? s.days : (s.day ? [String(s.day)] : ["2"])
-            }));
-          }
-          appState = { ...appState, ...data, messages: Array.isArray(data.messages) ? data.messages : [] };
-          handleIncomingFamilyMessages(appState.messages);
-          syncNativeScheduleAlarms();
+          processRemoteData(snap.data());
         } else {
           saveState();
         }
-        renderAll();
       }, (err) => {
         document.getElementById("sync-status").innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Lỗi kết nối: ${err.code || 'Ngoại tuyến'}`;
         document.getElementById("sync-status").className = "text-[10px] text-rose-600 font-semibold flex items-center gap-1 mt-0.5";
       });
     }
+
+    // Chủ động kéo dữ liệu định kỳ để bắt tin nhắn ngay cả khi Android tạm nghỉ WebSocket lúc tắt màn hình
+    setInterval(async () => {
+      try {
+        const snap = await getDoc(DATA_DOC_REF);
+        if (snap.exists()) processRemoteData(snap.data());
+      } catch (e) {}
+    }, 15000);
+
+    document.addEventListener("visibilitychange", async () => {
+      if (document.visibilityState === "visible") {
+        try {
+          const snap = await getDoc(DATA_DOC_REF);
+          if (snap.exists()) processRemoteData(snap.data());
+        } catch (e) {}
+      }
+    });
 
     function handleIncomingFamilyMessages(msgs) {
       if (!msgs || !msgs.length) return;
@@ -1172,7 +1199,7 @@ const getPushPlugin = () => null;
         lastKnownMsgId = latest.id;
         localStorage.setItem("h3k_last_msg_id", String(latest.id));
 
-        // Chỉ hiện thông báo đẩy ở các máy KHÁC người gửi
+        // Chỉ hiện thông báo đẩy và đọc ở các máy KHÁC người gửi
         if (latest.sender !== (currentRole || "Cha")) {
           const speechText = `Tin nhắn gia đình từ ${latest.sender}: ${latest.text}`;
           fireImmediateDeviceNotification(`💬 Tin nhắn từ ${latest.sender}`, latest.text, speechText);
@@ -1199,15 +1226,15 @@ const getPushPlugin = () => null;
       }
     }
 
-    // ==================== HỆ THỐNG BÁO THỨC CHUẨN GIỜ ĐỊA PHƯƠNG & KÊNH ANDROID ====================
+    // ==================== HỆ THỐNG BÁO THỨC CHUẨN GIỜ & KÊNH ANDROID ====================
     async function ensureAndroidChannel() {
       const LocalNotifications = getLocalNotifPlugin();
       if (!LocalNotifications || !LocalNotifications.createChannel) return;
       try {
         await LocalNotifications.createChannel({
-          id: 'h3k_alarm_channel',
-          name: 'Báo thức & Tin nhắn Family H3K',
-          description: 'Nhắc lịch học chính xác giờ và tin nhắn gia đình',
+          id: 'h3k_urgent_channel',
+          name: 'Nhắc lịch & Tin nhắn khẩn Family H3K',
+          description: 'Báo thức lịch học và đọc tin nhắn gia đình ngay cả khi khóa máy',
           importance: 5,
           visibility: 1,
           vibration: true,
@@ -1217,24 +1244,6 @@ const getPushPlugin = () => null;
     }
 
     function initNativeNotificationListeners() {
-      const PushNotifications = getPushPlugin();
-      if (PushNotifications) {
-        PushNotifications.addListener('registration', async (tokenObj) => {
-          const currentToken = tokenObj.value;
-          if (currentToken) {
-            savedFcmToken = currentToken;
-            localStorage.setItem("h3k_fcm_token", currentToken);
-            await setDoc(doc(db, 'family_h3k_tokens', currentToken), {
-              token: currentToken,
-              role: currentRole || "App Android",
-              platform: "android-native",
-              updatedAt: new Date().toISOString()
-            });
-            updatePushModalUI();
-          }
-        });
-      }
-
       const LocalNotifications = getLocalNotifPlugin();
       if (LocalNotifications) {
         LocalNotifications.addListener('localNotificationReceived', (notif) => {
@@ -1250,9 +1259,8 @@ const getPushPlugin = () => null;
     }
     initNativeNotificationListeners();
 
-    // Tính toán chính xác mốc Date() tiếp theo theo giờ địa phương của máy (sửa triệt để lỗi lệch 2 giờ)
     function computeNextLocalAlarmDate(dayCode, startHHMM, minsBefore) {
-      const targetJsDay = dayCode === "CN" ? 0 : (Number(dayCode) - 1); // 0=CN, 1=T2 ... 6=T7
+      const targetJsDay = dayCode === "CN" ? 0 : (Number(dayCode) - 1);
       const [hh, mm] = startHHMM.split(':').map(Number);
       const now = new Date();
 
@@ -1269,8 +1277,7 @@ const getPushPlugin = () => null;
       let diffDays = (targetJsDay - now.getDay() + 7) % 7;
       candidate.setDate(candidate.getDate() + diffDays);
 
-      // Nếu hôm nay là ngày học nhưng giờ báo đã trôi qua, dời sang tuần sau
-      if (candidate.getTime() <= now.getTime() + 5000) {
+      if (candidate.getTime() <= now.getTime() + 3000) {
         candidate.setDate(candidate.getDate() + 7);
       }
       return candidate;
@@ -1291,7 +1298,7 @@ const getPushPlugin = () => null;
         }
 
         const notificationsToSchedule = [];
-        let notifId = 2000;
+        let notifId = 3000;
 
         (appState.schedules || []).forEach(sch => {
           if (!sch.notify || !sch.start) return;
@@ -1305,7 +1312,7 @@ const getPushPlugin = () => null;
               id: notifId++,
               title: `⏰ Nhắc lịch học: ${sch.subject} (${sch.student})`,
               body: `Lúc ${sch.start}${sch.note ? ' • ' + sch.note : ''}`,
-              channelId: 'h3k_alarm_channel',
+              channelId: 'h3k_urgent_channel',
               schedule: {
                 at: exactDate,
                 allowWhileIdle: true
@@ -1325,10 +1332,11 @@ const getPushPlugin = () => null;
       }
     }
 
-    // Vòng kiểm tra dự phòng mỗi 20 giây để đảm bảo đúng từng phút theo đồng hồ điện thoại
-    const triggeredMinuteCache = new Set();
+    // Bộ giám sát cửa sổ 2 phút để đảm bảo không bao giờ bỏ lỡ phút báo thức
+    const triggeredAlarmsHistory = JSON.parse(localStorage.getItem("h3k_triggered_alarms") || "{}");
     setInterval(() => {
       const now = new Date();
+      const todayStr = getTodayISO();
       const todayCode = String(now.getDay() === 0 ? "CN" : now.getDay() + 1);
       const nowTotalMins = now.getHours() * 60 + now.getMinutes();
 
@@ -1342,10 +1350,13 @@ const getPushPlugin = () => null;
         let alarmTotalMins = hh * 60 + mm - minsBefore;
         if (alarmTotalMins < 0) alarmTotalMins += 1440;
 
-        if (nowTotalMins === alarmTotalMins) {
-          const cacheKey = `${todayISO}_${sch.id}_${alarmTotalMins}`;
-          if (!triggeredMinuteCache.has(cacheKey)) {
-            triggeredMinuteCache.add(cacheKey);
+        // Kích hoạt nếu nằm trong cửa sổ từ phút báo thức đến +1 phút sau đó
+        if (nowTotalMins >= alarmTotalMins && nowTotalMins <= alarmTotalMins + 1) {
+          const cacheKey = `${todayStr}_${sch.id}_${alarmTotalMins}`;
+          if (!triggeredAlarmsHistory[cacheKey]) {
+            triggeredAlarmsHistory[cacheKey] = true;
+            localStorage.setItem("h3k_triggered_alarms", JSON.stringify(triggeredAlarmsHistory));
+
             const timeText = minsBefore > 0 ? `Còn ${minsBefore} phút nữa đến giờ học` : `Đã đến giờ học`;
             const speechText = `Nhắc lịch học của ${sch.student || 'con'}. ${timeText} môn ${sch.subject}, lúc ${sch.start}. ${sch.note ? 'Lưu ý: ' + sch.note : ''}`;
             fireImmediateDeviceNotification(`⏰ Nhắc lịch học: ${sch.subject} (${sch.student})`, `Lúc ${sch.start}${sch.note ? ' • ' + sch.note : ''}`, speechText);
@@ -1353,7 +1364,7 @@ const getPushPlugin = () => null;
           }
         }
       });
-    }, 20000);
+    }, 10000);
 
     async function fireImmediateDeviceNotification(title, body, speechText) {
       triggerLoudAlarmAndSpeech(speechText);
@@ -1363,11 +1374,11 @@ const getPushPlugin = () => null;
         await ensureAndroidChannel();
         await LocalNotifications.schedule({
           notifications: [{
-            id: Math.floor(Date.now() % 1000000),
+            id: Math.floor(Math.random() * 900000) + 100000,
             title,
             body,
-            channelId: 'h3k_alarm_channel',
-            schedule: { at: new Date(Date.now() + 500), allowWhileIdle: true },
+            channelId: 'h3k_urgent_channel',
+            schedule: { at: new Date(Date.now() + 300), allowWhileIdle: true },
             extra: { speechText }
           }]
         });
@@ -1381,48 +1392,35 @@ const getPushPlugin = () => null;
       const errBox = document.getElementById('diag-error-box');
       if (errBox) errBox.classList.add('hidden');
 
-      const hasNative = !!(getPushPlugin() || getLocalNotifPlugin());
+      const hasNative = !!getLocalNotifPlugin();
       envEl.innerText = hasNative ? "✅ Ứng dụng Android Gốc (.APK)" : "🌐 Giao diện xem trước";
       envEl.className = hasNative ? "font-extrabold text-emerald-600" : "font-extrabold text-amber-600";
 
-      statusEl.innerText = hasNative ? "✅ Sẵn sàng nhận thông báo" : "⏳ Chưa cài APK";
-      if (alarmCountEl) alarmCountEl.innerText = `${scheduledAlarmCount} lịch đã đặt`;
+      statusEl.innerText = hasNative ? "✅ Sẵn sàng báo đẩy & đọc" : "⏳ Chưa cài APK";
+      if (alarmCountEl) alarmCountEl.innerText = `${scheduledAlarmCount} lịch đã hẹn giờ`;
       if (hasNative) document.getElementById('bell-badge').classList.add('hidden');
     }
 
     window.registerNativeNotifications = async function(interactive = true) {
       const errBox = document.getElementById('diag-error-box');
       try {
-        const PushNotifications = getPushPlugin();
         const LocalNotifications = getLocalNotifPlugin();
-
-        if (!PushNotifications && !LocalNotifications) {
+        if (!LocalNotifications) {
           throw new Error("Tính năng thông báo chỉ hoạt động khi cài đặt tệp APK trên điện thoại Android.");
         }
 
-        if (LocalNotifications) {
-          let localPerm = await LocalNotifications.checkPermissions();
-          if (localPerm.display !== 'granted') {
-            localPerm = await LocalNotifications.requestPermissions();
-          }
-          if (localPerm.display === 'granted') {
-            await syncNativeScheduleAlarms();
-          } else {
-            throw new Error("Bạn chưa bật quyền Thông báo. Hãy vào Cài đặt điện thoại -> Ứng dụng -> Family H3K -> Bật Thông báo.");
-          }
+        let localPerm = await LocalNotifications.checkPermissions();
+        if (localPerm.display !== 'granted') {
+          localPerm = await LocalNotifications.requestPermissions();
+        }
+        if (localPerm.display === 'granted') {
+          await syncNativeScheduleAlarms();
+        } else {
+          throw new Error("Bạn chưa bật quyền Thông báo. Hãy vào Cài đặt điện thoại -> Ứng dụng -> Family H3K -> Bật Thông báo.");
         }
 
-        if (PushNotifications) {
-          let pushPerm = await PushNotifications.checkPermissions();
-          if (pushPerm.receive !== 'granted') {
-            pushPerm = await PushNotifications.requestPermissions();
-          }
-          if (pushPerm.receive === 'granted') {
-            await PushNotifications.register();
-          }
-        }
         updatePushModalUI();
-        if (interactive) showToast("✅ Đã làm mới quyền thông báo & hẹn giờ chuẩn xác!");
+        if (interactive) showToast("✅ Đã bật thông báo đẩy & hẹn giờ chuẩn xác!");
       } catch (err) {
         updatePushModalUI();
         if (errBox && interactive) {
@@ -1432,20 +1430,23 @@ const getPushPlugin = () => null;
       }
     };
 
-    // ==================== BỘ ĐỌC GIỌNG NÓI HỆ THỐNG ANDROID (TTS) ====================
+    // ==================== BỘ ĐỌC GIỌNG NÓI TIẾNG VIỆT (XỬ LÝ CẢ TIN TỰ SOẠN & KHÓA MÁY) ====================
     async function speakVietnameseText(text) {
-      if (!text) return;
+      const cleanText = String(text || '').trim();
+      if (!cleanText) return;
+
+      // Ưu tiên 1: Plugin Android Native TTS (đọc được ngay cả khi tắt màn hình)
       const NativeTTS = getNativeTtsPlugin();
       if (NativeTTS && typeof NativeTTS.speak === 'function') {
         try {
           await NativeTTS.stop().catch(() => {});
           await NativeTTS.speak({
-            text: text,
+            text: cleanText,
             lang: 'vi-VN',
             rate: 0.95,
             pitch: 1.0,
             volume: 1.0,
-            category: 'ambient'
+            category: 'playback'
           });
           return;
         } catch (e) {
@@ -1453,17 +1454,20 @@ const getPushPlugin = () => null;
         }
       }
 
+      // Ưu tiên 2: Trình duyệt Web Speech API
       if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'vi-VN';
-        utter.rate = 0.95;
-        utter.volume = 1.0;
-        const voices = window.speechSynthesis.getVoices();
-        const viVoice = voices.find(v => v.lang.includes('vi') && v.name.includes('Google')) ||
-                        voices.find(v => v.lang.includes('vi'));
-        if (viVoice) utter.voice = viVoice;
-        window.speechSynthesis.speak(utter);
+        try {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(cleanText);
+          utter.lang = 'vi-VN';
+          utter.rate = 0.95;
+          utter.volume = 1.0;
+          const voices = window.speechSynthesis.getVoices();
+          const viVoice = voices.find(v => v.lang.includes('vi') && v.name.includes('Google')) ||
+                          voices.find(v => v.lang.includes('vi'));
+          if (viVoice) utter.voice = viVoice;
+          window.speechSynthesis.speak(utter);
+        } catch (e) {}
       }
     }
 
@@ -1479,23 +1483,23 @@ const getPushPlugin = () => null;
         if (AudioCtx) {
           const ctx = new AudioCtx();
           if (ctx.state === 'suspended') ctx.resume();
-          [0, 0.35, 0.7].forEach((t, i) => {
+          [0, 0.3, 0.6].forEach((t, i) => {
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
             osc.type = 'triangle';
             osc.frequency.setValueAtTime(i % 2 === 0 ? 880 : 1046, ctx.currentTime + t);
             gain.gain.setValueAtTime(0.95, ctx.currentTime + t);
-            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + t + 0.3);
+            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + t + 0.25);
             osc.connect(gain);
             gain.connect(ctx.destination);
             osc.start(ctx.currentTime + t);
-            osc.stop(ctx.currentTime + t + 0.3);
+            osc.stop(ctx.currentTime + t + 0.25);
           });
         }
       } catch (e) {}
 
       if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
-      setTimeout(() => speakVietnameseText(speechText), 800);
+      setTimeout(() => speakVietnameseText(speechText), 650);
     };
 
     window.replayPendingSpeech = function() {
@@ -1504,23 +1508,27 @@ const getPushPlugin = () => null;
 
     window.sendTestNotification = async function() {
       await registerNativeNotifications(false);
-      const testText = "Báo thức gia đình H3K. Hệ thống thông báo đẩy và đọc giọng tiếng Việt đã hoạt động chính xác.";
+      const testText = "Báo thức gia đình H3K. Hệ thống thông báo đẩy và đọc giọng tiếng Việt đã sẵn sàng.";
       await fireImmediateDeviceNotification("🔔 Kiểm tra Family H3K", testText, testText);
       showToast("🔔 Đã bắn thông báo đẩy & đọc giọng tiếng Việt!");
     };
 
-    // ==================== TIN NHẮN GIA ĐÌNH ====================
+    // ==================== TIN NHẮN GIA ĐÌNH (HỖ TRỢ ĐỌC CẢ TIN TỰ SOẠN) ====================
     window.sendFamilyMessage = function() {
       const input = document.getElementById('chat-input-text');
       const text = input.value.trim();
       if (!text) return showToast("Vui lòng nhập nội dung tin nhắn!");
 
+      // Ẩn bàn phím ảo trước để giải phóng kênh âm thanh (AudioFocus) trên Android
+      input.blur();
+
       const now = new Date();
       const timeStr = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' • ' + now.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
       const msgId = Date.now();
+      const senderName = currentRole || "Cha";
       const newMsg = {
         id: msgId,
-        sender: currentRole || "Cha",
+        sender: senderName,
         text,
         time: timeStr
       };
@@ -1534,6 +1542,12 @@ const getPushPlugin = () => null;
 
       input.value = "";
       saveState();
+
+      // Đọc xác nhận nhẹ trên máy gửi sau khi bàn phím đã hạ xuống (350ms)
+      setTimeout(() => {
+        speakVietnameseText(`Đã gửi tin nhắn: ${text}`);
+      }, 350);
+
       showToast("📨 Đã gửi tin nhắn đến các máy trong gia đình!");
     };
 
@@ -1560,12 +1574,18 @@ const getPushPlugin = () => null;
       });
       document.getElementById('tab-' + tabName).classList.remove('hidden');
       document.getElementById('nav-' + tabName).classList.add('dock-active');
-      if (tabName === 'finance') renderAnnualChart();
-      if (tabName === 'chat') {
-        document.getElementById('chat-unread-dot').classList.add('hidden');
-        const listEl = document.getElementById('family-chat-list');
-        if (listEl) listEl.scrollTop = listEl.scrollHeight;
+
+      // Cuộn vùng nội dung về đầu trang khi chuyển tab (trừ tab Chat cuộn xuống tin mới nhất)
+      const scrollBox = document.getElementById('app-scroll-container');
+      if (scrollBox) {
+        if (tabName === 'chat') {
+          document.getElementById('chat-unread-dot').classList.add('hidden');
+          setTimeout(() => { scrollBox.scrollTop = scrollBox.scrollHeight; }, 50);
+        } else {
+          scrollBox.scrollTop = 0;
+        }
       }
+      if (tabName === 'finance') renderAnnualChart();
     };
 
     window.openModal = id => {
@@ -1579,7 +1599,7 @@ const getPushPlugin = () => null;
     window.openPushModal = () => { updatePushModalUI(); openModal('modal-push'); };
 
     window.openTransactionModal = function(type) {
-      document.getElementById('exp-date').value = new Date().toISOString().split('T')[0];
+      document.getElementById('exp-date').value = getTodayISO();
       document.getElementById('exp-amount').value = '';
       document.getElementById('exp-amount-words').innerText = '';
       setTxType(type);
@@ -1620,7 +1640,7 @@ const getPushPlugin = () => null;
       const note = document.getElementById('exp-note').value.trim();
       const category = document.getElementById('exp-cat').value;
       const who = document.getElementById('exp-who').value;
-      const isoDate = document.getElementById('exp-date').value || new Date().toISOString().split('T')[0];
+      const isoDate = document.getElementById('exp-date').value || getTodayISO();
       if (!amount || amount <= 0) return showToast("Vui lòng nhập số tiền hợp lệ!");
       const [y, m, d] = isoDate.split('-');
       appState.expenses.unshift({ id: Date.now(), type: currentTxType, amount, note: note || category, category, who, isoDate, date: `${d}/${m}/${y}` });
@@ -1737,14 +1757,14 @@ const getPushPlugin = () => null;
         document.getElementById('hw-edit-id').value = item.id;
         document.getElementById('hw-student').value = item.student || "Khoa";
         document.getElementById('hw-title').value = item.title || "";
-        document.getElementById('hw-due').value = item.due || new Date().toISOString().split('T')[0];
+        document.getElementById('hw-due').value = item.due || getTodayISO();
         document.getElementById('hw-status').value = String(!!item.done);
       } else {
         document.getElementById('hw-modal-title').innerText = "Thêm bài tập / Lịch thi";
         document.getElementById('hw-edit-id').value = "";
         document.getElementById('hw-student').value = (currentRole === "Khang") ? "Khang" : "Khoa";
         document.getElementById('hw-title').value = "";
-        document.getElementById('hw-due').value = new Date().toISOString().split('T')[0];
+        document.getElementById('hw-due').value = getTodayISO();
         document.getElementById('hw-status').value = "false";
       }
       openModal('modal-homework');
@@ -1754,7 +1774,7 @@ const getPushPlugin = () => null;
       const editId = document.getElementById('hw-edit-id').value;
       const student = document.getElementById('hw-student').value;
       const title = document.getElementById('hw-title').value.trim();
-      const due = document.getElementById('hw-due').value || new Date().toISOString().split('T')[0];
+      const due = document.getElementById('hw-due').value || getTodayISO();
       const done = document.getElementById('hw-status').value === "true";
       if (!title) return showToast("Vui lòng nhập nội dung bài tập!");
 
@@ -1930,14 +1950,14 @@ const getPushPlugin = () => null;
         return `
           <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
             <span class="text-[10px] font-bold text-slate-400 mb-0.5 px-1">${icons[m.sender] || '💬'} ${m.sender} • ${m.time || ''}</span>
-            <div class="max-w-[82%] px-3.5 py-2.5 rounded-2xl text-xs font-semibold leading-relaxed ${isMe ? 'bg-violet-600 text-white rounded-br-sm' : 'bg-slate-100 text-slate-800 rounded-bl-sm'}">
+            <div onclick="speakVietnameseText('${String(m.text).replace(/'/g, "\\'")}')" class="cursor-pointer max-w-[84%] px-3.5 py-2.5 rounded-2xl text-xs font-semibold leading-relaxed ${isMe ? 'bg-violet-600 text-white rounded-br-sm' : 'bg-slate-100 text-slate-800 rounded-bl-sm'}">
               ${m.text}
             </div>
           </div>
         `;
       }).join('');
-      container.scrollTop = container.scrollHeight;
     }
+    window.speakVietnameseText = speakVietnameseText;
 
     function renderFinance() {
       document.getElementById('fin-savings-amount').innerText = formatVND(appState.savings);
@@ -1988,7 +2008,7 @@ const getPushPlugin = () => null;
       const expenseData = new Array(12).fill(0);
 
       appState.expenses.forEach(item => {
-        const iso = item.isoDate || new Date().toISOString().split('T')[0];
+        const iso = item.isoDate || getTodayISO();
         if (!iso.startsWith(selectedYear)) return;
         const monthIndex = Number(iso.split('-')[1]) - 1;
         if (monthIndex >= 0 && monthIndex < 12) {
