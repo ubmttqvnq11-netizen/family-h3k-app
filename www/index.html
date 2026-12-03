@@ -110,7 +110,7 @@
 
         <button type="button" onclick="selectInitialRole('Khang')" class="p-4 rounded-2xl border-2 border-slate-100 hover:border-amber-500 bg-slate-50/70 active:scale-95 transition">
           <div class="text-2xl mb-1">🧒</div>
-          <div class="font-extrabold text-slate-900 text-sm">Gia Khang</div>
+          <div class="font-extrabold text-slate-900 text-sm">Bé Khang</div>
           <div class="text-[10px] text-amber-700 font-bold mt-0.5">Việc học & Nhiệm vụ</div>
         </button>
       </div>
@@ -152,7 +152,7 @@
     </div>
   </header>
 
-  <!-- BANNER ĐỌC NHẮC LỊCH -->
+  <!-- BANNER ĐỌC NHẮC LỊCH / TIN NHẮN -->
   <div id="speech-banner" class="hidden max-w-lg mx-auto px-4 pt-3">
     <div class="bg-amber-50 border border-amber-300 rounded-2xl p-3 shadow-md flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
@@ -268,15 +268,15 @@
           <p id="dash-classes" class="text-base font-extrabold text-slate-900 mt-0.5">0 môn</p>
         </div>
 
-        <div onclick="switchTab('tasks')" class="bento-card rounded-3xl p-4 cursor-pointer active:scale-95 transition">
+        <div onclick="switchTab('chat')" class="bento-card rounded-3xl p-4 cursor-pointer active:scale-95 transition">
           <div class="flex items-center justify-between mb-3">
-            <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-500 text-white flex items-center justify-center shadow-md shadow-amber-500/20">
-              <i data-lucide="trophy" class="w-5 h-5"></i>
+            <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-white flex items-center justify-center shadow-md shadow-violet-500/20">
+              <i data-lucide="message-circle-heart" class="w-5 h-5"></i>
             </div>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">Việc nhà</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-violet-50 text-violet-700">Nhắn cả nhà</span>
           </div>
-          <p class="text-xs text-slate-500 font-semibold">Nhiệm vụ chờ</p>
-          <p id="dash-tasks" class="text-base font-extrabold text-slate-900 mt-0.5">0 việc</p>
+          <p class="text-xs text-slate-500 font-semibold">Tin nhắn gia đình</p>
+          <p id="dash-last-msg" class="text-xs font-extrabold text-slate-800 mt-0.5 truncate">Chưa có tin nhắn</p>
         </div>
       </div>
 
@@ -287,7 +287,7 @@
             <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-500"></i> Thao tác nhanh
           </h3>
           <button type="button" onclick="openPushModal()" class="text-[11px] font-bold text-teal-700 bg-teal-50 px-2.5 py-1.5 rounded-full flex items-center gap-1 active:scale-95">
-            <i data-lucide="bell-ring" class="w-3 h-3"></i> Cài thông báo đẩy
+            <i data-lucide="bell-ring" class="w-3 h-3"></i> Kiểm tra chuông
           </button>
         </div>
 
@@ -300,9 +300,9 @@
             <div class="w-8 h-8 rounded-xl bg-white shadow-sm flex items-center justify-center text-emerald-600 mb-1.5"><i data-lucide="plus-circle" class="w-4 h-4"></i></div>
             <span class="text-xs font-bold">Ghi thu nhập</span>
           </button>
-          <button type="button" onclick="openTaskModal()" class="flex flex-col items-center justify-center p-3 rounded-2xl bg-gradient-to-b from-teal-50 to-teal-100/60 border border-teal-200/50 text-teal-700 active:scale-95 transition">
-            <div class="w-8 h-8 rounded-xl bg-white shadow-sm flex items-center justify-center text-teal-600 mb-1.5"><i data-lucide="list-checks" class="w-4 h-4"></i></div>
-            <span class="text-xs font-bold">Giao việc nhà</span>
+          <button type="button" onclick="switchTab('chat')" class="flex flex-col items-center justify-center p-3 rounded-2xl bg-gradient-to-b from-violet-50 to-violet-100/60 border border-violet-200/50 text-violet-700 active:scale-95 transition">
+            <div class="w-8 h-8 rounded-xl bg-white shadow-sm flex items-center justify-center text-violet-600 mb-1.5"><i data-lucide="send" class="w-4 h-4"></i></div>
+            <span class="text-xs font-bold">Nhắn cả nhà</span>
           </button>
         </div>
 
@@ -311,9 +311,9 @@
             <div class="w-8 h-8 rounded-xl bg-white shadow-sm flex items-center justify-center text-sky-600 mb-1.5"><i data-lucide="book-plus" class="w-4 h-4"></i></div>
             <span class="text-xs font-bold">Thêm bài tập mới</span>
           </button>
-          <button type="button" onclick="switchTab('tasks')" class="flex flex-col items-center justify-center p-3 rounded-2xl bg-gradient-to-b from-amber-50 to-amber-100/60 border border-amber-200/50 text-amber-700 active:scale-95 transition">
-            <div class="w-8 h-8 rounded-xl bg-white shadow-sm flex items-center justify-center text-amber-600 mb-1.5"><i data-lucide="star" class="w-4 h-4"></i></div>
-            <span class="text-xs font-bold">Làm việc tích sao</span>
+          <button type="button" onclick="switchTab('chat')" class="flex flex-col items-center justify-center p-3 rounded-2xl bg-gradient-to-b from-violet-50 to-violet-100/60 border border-violet-200/50 text-violet-700 active:scale-95 transition">
+            <div class="w-8 h-8 rounded-xl bg-white shadow-sm flex items-center justify-center text-violet-600 mb-1.5"><i data-lucide="message-circle" class="w-4 h-4"></i></div>
+            <span class="text-xs font-bold">Nhắn tin Cha Mẹ</span>
           </button>
         </div>
       </div>
@@ -410,7 +410,7 @@
       <div class="flex items-center justify-between">
         <div>
           <h2 class="font-extrabold text-slate-900 text-lg tracking-tight">Lịch Học Khoa & Khang 🎓</h2>
-          <p class="text-xs text-slate-500 font-medium">Tự động nhắc lịch & đọc ghi chú khi đến giờ</p>
+          <p class="text-xs text-slate-500 font-medium">Báo thức chuẩn giờ địa phương & đọc ghi chú</p>
         </div>
         <button type="button" onclick="openScheduleModal()" class="bg-gradient-to-r from-sky-500 to-indigo-500 text-white px-3.5 py-2.5 rounded-2xl text-xs font-extrabold shadow-md flex items-center gap-1 active:scale-95">
           <i data-lucide="plus" class="w-4 h-4"></i> Thêm lịch
@@ -420,7 +420,7 @@
       <div class="flex gap-2">
         <button type="button" onclick="setStudentFilter('all')" id="stu-all" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-800 text-white">Tất cả</button>
         <button type="button" onclick="setStudentFilter('Khoa')" id="stu-Khoa" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-white text-slate-600 border border-slate-200">👦 Anh Khoa</button>
-        <button type="button" onclick="setStudentFilter('Khang')" id="stu-Khang" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-white text-slate-600 border border-slate-200">🧒 Gia Khang</button>
+        <button type="button" onclick="setStudentFilter('Khang')" id="stu-Khang" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-white text-slate-600 border border-slate-200">🧒 Bé Khang</button>
       </div>
 
       <div id="schedule-list" class="space-y-2.5"></div>
@@ -463,26 +463,69 @@
       </div>
     </section>
 
+    <!-- ==================== TAB 5: TIN NHẮN GIA ĐÌNH ==================== -->
+    <section id="tab-chat" class="hidden space-y-3">
+      <div class="relative rounded-3xl p-4 text-white shadow-lg bg-gradient-to-r from-violet-600 to-fuchsia-600 flex items-center justify-between">
+        <div>
+          <h2 class="font-extrabold text-base flex items-center gap-1.5">
+            <i data-lucide="message-circle-heart" class="w-5 h-5"></i> Bảng Tin Gia Đình H3K
+          </h2>
+          <p class="text-[11px] text-violet-100 mt-0.5">Gửi tin nhắn sẽ hiện thông báo đẩy & đọc trên các máy khác</p>
+        </div>
+        <button type="button" onclick="clearOldMessages()" class="px-2.5 py-1.5 rounded-xl bg-white/15 text-[11px] font-bold text-white active:scale-95">
+          Dọn bớt
+        </button>
+      </div>
+
+      <!-- Khung hiển thị tin nhắn -->
+      <div class="bento-card rounded-3xl p-3.5 space-y-3">
+        <div id="family-chat-list" class="space-y-2.5 max-h-[46vh] overflow-y-auto no-scrollbar pr-0.5">
+          <p class="text-xs text-center text-slate-400 py-8">Chưa có tin nhắn nào. Hãy gửi lời nhắn đầu tiên cho cả nhà! 💬</p>
+        </div>
+
+        <!-- Gợi ý nhắn nhanh -->
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pt-1 border-t border-slate-100">
+          <button type="button" onclick="sendQuickChat('Con đã đến lớp an toàn rồi ạ!')" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-sky-50 text-sky-700 text-[11px] font-bold border border-sky-100 active:scale-95">🏫 Đến lớp an toàn</button>
+          <button type="button" onclick="sendQuickChat('Con đã tan học, đang đợi ở cổng trường.')" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-amber-50 text-amber-700 text-[11px] font-bold border border-amber-100 active:scale-95">🎒 Đã tan học</button>
+          <button type="button" onclick="sendQuickChat('Cả nhà chuẩn bị ăn cơm nhé!')" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-100 active:scale-95">🍚 Chuẩn bị ăn cơm</button>
+          <button type="button" onclick="sendQuickChat('Bố/Mẹ đang trên đường tới đón con.')" class="shrink-0 px-2.5 py-1.5 rounded-xl bg-violet-50 text-violet-700 text-[11px] font-bold border border-violet-100 active:scale-95">🛵 Đang tới đón</button>
+        </div>
+
+        <!-- Ô nhập tin nhắn -->
+        <div class="flex items-center gap-2 pt-1">
+          <input type="text" id="chat-input-text" onkeydown="if(event.key==='Enter') sendFamilyMessage()" placeholder="Nhập lời nhắn cho cả nhà..." class="flex-1 px-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-sm outline-none focus:border-violet-500">
+          <button type="button" onclick="sendFamilyMessage()" class="px-4 py-3 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-extrabold text-xs flex items-center gap-1 shadow-md active:scale-95 shrink-0">
+            <i data-lucide="send" class="w-4 h-4"></i> Gửi
+          </button>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <!-- FLOATING BOTTOM NAVIGATION DOCK -->
   <nav class="fixed safe-dock left-3 right-3 z-40">
-    <div id="bottom-dock-grid" class="max-w-md mx-auto glass-nav border border-slate-200/90 rounded-3xl p-1.5 shadow-[0_10px_30px_rgba(15,23,42,0.12)] grid grid-cols-4 gap-1">
-      <button type="button" onclick="switchTab('dashboard')" id="nav-dashboard" class="dock-item dock-active flex flex-col items-center justify-center py-2.5 rounded-2xl text-slate-500">
-        <i data-lucide="layout-grid" class="w-5 h-5"></i>
+    <div id="bottom-dock-grid" class="max-w-md mx-auto glass-nav border border-slate-200/90 rounded-3xl p-1.5 shadow-[0_10px_30px_rgba(15,23,42,0.12)] grid grid-cols-5 gap-1">
+      <button type="button" onclick="switchTab('dashboard')" id="nav-dashboard" class="dock-item dock-active flex flex-col items-center justify-center py-2 rounded-2xl text-slate-500">
+        <i data-lucide="layout-grid" class="w-4 h-4"></i>
         <span class="text-[10px] font-extrabold mt-1">Tổng quan</span>
       </button>
-      <button type="button" onclick="switchTab('finance')" id="nav-finance" class="dock-item flex flex-col items-center justify-center py-2.5 rounded-2xl text-slate-500">
-        <i data-lucide="wallet" class="w-5 h-5"></i>
+      <button type="button" onclick="switchTab('finance')" id="nav-finance" class="dock-item flex flex-col items-center justify-center py-2 rounded-2xl text-slate-500">
+        <i data-lucide="wallet" class="w-4 h-4"></i>
         <span class="text-[10px] font-extrabold mt-1">Tài chính</span>
       </button>
-      <button type="button" onclick="switchTab('study')" id="nav-study" class="dock-item flex flex-col items-center justify-center py-2.5 rounded-2xl text-slate-500">
-        <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+      <button type="button" onclick="switchTab('study')" id="nav-study" class="dock-item flex flex-col items-center justify-center py-2 rounded-2xl text-slate-500">
+        <i data-lucide="graduation-cap" class="w-4 h-4"></i>
         <span class="text-[10px] font-extrabold mt-1">Việc học</span>
       </button>
-      <button type="button" onclick="switchTab('tasks')" id="nav-tasks" class="dock-item flex flex-col items-center justify-center py-2.5 rounded-2xl text-slate-500">
-        <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+      <button type="button" onclick="switchTab('tasks')" id="nav-tasks" class="dock-item flex flex-col items-center justify-center py-2 rounded-2xl text-slate-500">
+        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
         <span class="text-[10px] font-extrabold mt-1">Nhiệm vụ</span>
+      </button>
+      <button type="button" onclick="switchTab('chat')" id="nav-chat" class="relative dock-item flex flex-col items-center justify-center py-2 rounded-2xl text-slate-500">
+        <i data-lucide="message-circle-heart" class="w-4 h-4"></i>
+        <span class="text-[10px] font-extrabold mt-1">Tin nhắn</span>
+        <span id="chat-unread-dot" class="hidden absolute top-1.5 right-3 w-2 h-2 rounded-full bg-rose-500"></span>
       </button>
     </div>
   </nav>
@@ -508,7 +551,7 @@
               <option value="Cha">👨 Cha (Kiệt)</option>
               <option value="Mẹ">👩 Mẹ (Hằng)</option>
               <option value="Khoa">👦 Anh Khoa</option>
-              <option value="Khang">🧒 Gia Khang</option>
+              <option value="Khang">🧒 Bé Khang</option>
             </select>
           </div>
           <div>
@@ -635,7 +678,7 @@
           <label class="text-xs font-bold text-slate-500">Lịch học của con</label>
           <select id="sch-student" class="w-full mt-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-bold text-slate-800">
             <option value="Khoa">👦 Anh Khoa</option>
-            <option value="Khang">🧒 Gia Khang</option>
+            <option value="Khang">🧒 Bé Khang</option>
             <option value="Khoa & Khang">👦🧒 Cả Khoa và Khang</option>
           </select>
         </div>
@@ -684,6 +727,7 @@
           <div class="flex items-center justify-between gap-2 text-xs">
             <span class="text-slate-600 font-medium">Báo trước giờ bắt đầu:</span>
             <select id="sch-notify-mins" class="bg-white border border-sky-200 rounded-xl px-2.5 py-1 font-extrabold text-sky-800 outline-none">
+              <option value="0">Đúng giờ học (0 phút)</option>
               <option value="5">5 phút</option>
               <option value="10">10 phút</option>
               <option value="15" selected>15 phút</option>
@@ -718,7 +762,7 @@
           <label class="text-xs font-bold text-slate-500">Của con</label>
           <select id="hw-student" class="w-full mt-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-bold">
             <option value="Khoa">👦 Anh Khoa</option>
-            <option value="Khang">🧒 Gia Khang</option>
+            <option value="Khang">🧒 Bé Khang</option>
           </select>
         </div>
         <div>
@@ -816,7 +860,7 @@
       <div class="flex justify-between items-center">
         <h3 class="font-extrabold text-slate-900 text-base flex items-center gap-2">
           <span class="w-8 h-8 rounded-xl bg-teal-100 text-teal-600 flex items-center justify-center"><i data-lucide="bell-ring" class="w-4 h-4"></i></span>
-          Thông báo & Giọng đọc Điện thoại
+          Thông báo & Giọng đọc Android
         </h3>
         <button type="button" onclick="closeModal('modal-push')" class="w-9 h-9 bg-slate-100 rounded-full flex items-center justify-center text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
@@ -831,19 +875,19 @@
           <span id="push-status-text" class="font-extrabold text-teal-600">Đang kiểm tra...</span>
         </div>
         <div class="flex items-center justify-between">
-          <span class="text-slate-500 font-semibold">3. Đồng bộ Token Firebase:</span>
-          <span id="diag-token-state" class="font-extrabold text-amber-600">Chưa đồng bộ</span>
+          <span class="text-slate-500 font-semibold">3. Báo thức đã hẹn giờ:</span>
+          <span id="diag-alarm-count" class="font-extrabold text-sky-700">0 lịch</span>
         </div>
         <div id="diag-error-box" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-semibold leading-relaxed"></div>
       </div>
 
       <div class="space-y-2">
         <button type="button" onclick="registerNativeNotifications(true)" class="w-full py-3.5 bg-teal-600 active:bg-teal-700 text-white font-extrabold rounded-2xl text-xs flex items-center justify-center gap-1.5 shadow-sm">
-          <i data-lucide="refresh-cw" class="w-4 h-4"></i> Cấp quyền thông báo & Đồng bộ thiết bị
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i> Cấp quyền thông báo & Làm mới báo thức
         </button>
 
         <button type="button" onclick="sendTestNotification()" class="w-full py-3 bg-amber-50 active:bg-amber-100 text-amber-800 font-extrabold rounded-2xl text-xs flex items-center justify-center gap-1.5">
-          <i data-lucide="volume-2" class="w-4 h-4"></i> Nghe thử chuông & giọng đọc tiếng Việt
+          <i data-lucide="volume-2" class="w-4 h-4"></i> Bắn thử thông báo đẩy & Đọc giọng tiếng Việt
         </button>
       </div>
     </div>
@@ -875,6 +919,7 @@
 
     const getPushPlugin = () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications;
     const getLocalNotifPlugin = () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+    const getNativeTtsPlugin = () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech;
 
     // ==================== QUẢN LÝ VAI TRÒ & MẬT MÃ ====================
     let currentRole = localStorage.getItem("h3k_device_role") || "";
@@ -882,7 +927,7 @@
       "Cha": { label: "👨 Cha", title: "Chào Cha (Kiệt) 👨", isParent: true },
       "Mẹ": { label: "👩 Mẹ", title: "Chào Mẹ (Hằng) 👩", isParent: true },
       "Khoa": { label: "👦 Khoa", title: "Chào Anh Khoa 👦", isParent: false },
-      "Khang": { label: "🧒 Khang", title: "Chào Gia Khang 🧒", isParent: false }
+      "Khang": { label: "🧒 Khang", title: "Chào Bé Khang 🧒", isParent: false }
     };
 
     function checkOnboardingRole() {
@@ -925,8 +970,8 @@
 
       if (isParent) {
         navFinance.classList.remove('hidden');
-        dockGrid.classList.remove('grid-cols-3');
-        dockGrid.classList.add('grid-cols-4');
+        dockGrid.classList.remove('grid-cols-4');
+        dockGrid.classList.add('grid-cols-5');
         heroFinBar.classList.remove('hidden');
         cardSav.classList.remove('hidden');
         cardExp.classList.remove('hidden');
@@ -938,8 +983,8 @@
         qaKid.classList.remove('grid');
       } else {
         navFinance.classList.add('hidden');
-        dockGrid.classList.remove('grid-cols-4');
-        dockGrid.classList.add('grid-cols-3');
+        dockGrid.classList.remove('grid-cols-5');
+        dockGrid.classList.add('grid-cols-4');
         heroFinBar.classList.add('hidden');
         cardSav.classList.add('hidden');
         cardExp.classList.add('hidden');
@@ -1014,13 +1059,17 @@
         { id: 301, title: "Sắp xếp bàn học gọn gàng", who: "Khoa", stars: 2, done: false },
         { id: 302, title: "Cất đồ chơi sau khi chơi xong", who: "Khang", stars: 2, done: false },
         { id: 303, title: "Kiểm tra hóa đơn điện nước", who: "Bố", stars: 2, done: true }
-      ]
+      ],
+      messages: []
     };
 
     let studentFilter = "all";
     let currentTxType = "expense";
     let annualChartInstance = null;
     let lastSpokenMessage = "";
+    let isFirstSnapshot = true;
+    let lastKnownMsgId = Number(localStorage.getItem("h3k_last_msg_id") || 0);
+    let scheduledAlarmCount = 0;
 
     // ==================== TIỆN ÍCH TIỀN TỆ ====================
     window.handleMoneyInput = function(inputEl, wordsElId) {
@@ -1079,7 +1128,7 @@
       return result.charAt(0).toUpperCase() + result.slice(1) + " đồng";
     }
 
-    // ==================== KẾT NỐI FIRESTORE ====================
+    // ==================== KẾT NỐI FIRESTORE & ĐỒNG BỘ TIN NHẮN ====================
     function startFirestoreSync() {
       onSnapshot(DATA_DOC_REF, (snap) => {
         document.getElementById("sync-status").innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Đã đồng bộ đám mây`;
@@ -1092,7 +1141,8 @@
               days: Array.isArray(s.days) ? s.days : (s.day ? [String(s.day)] : ["2"])
             }));
           }
-          appState = { ...appState, ...data };
+          appState = { ...appState, ...data, messages: Array.isArray(data.messages) ? data.messages : [] };
+          handleIncomingFamilyMessages(appState.messages);
           syncNativeScheduleAlarms();
         } else {
           saveState();
@@ -1102,6 +1152,33 @@
         document.getElementById("sync-status").innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Lỗi kết nối: ${err.code || 'Ngoại tuyến'}`;
         document.getElementById("sync-status").className = "text-[10px] text-rose-600 font-semibold flex items-center gap-1 mt-0.5";
       });
+    }
+
+    function handleIncomingFamilyMessages(msgs) {
+      if (!msgs || !msgs.length) return;
+      const latest = msgs[msgs.length - 1];
+      if (!latest || !latest.id) return;
+
+      if (isFirstSnapshot) {
+        isFirstSnapshot = false;
+        if (!lastKnownMsgId) {
+          lastKnownMsgId = latest.id;
+          localStorage.setItem("h3k_last_msg_id", String(latest.id));
+        }
+        return;
+      }
+
+      if (latest.id > lastKnownMsgId) {
+        lastKnownMsgId = latest.id;
+        localStorage.setItem("h3k_last_msg_id", String(latest.id));
+
+        // Chỉ hiện thông báo đẩy ở các máy KHÁC người gửi
+        if (latest.sender !== (currentRole || "Cha")) {
+          const speechText = `Tin nhắn gia đình từ ${latest.sender}: ${latest.text}`;
+          fireImmediateDeviceNotification(`💬 Tin nhắn từ ${latest.sender}`, latest.text, speechText);
+          document.getElementById('chat-unread-dot').classList.remove('hidden');
+        }
+      }
     }
 
     signInAnonymously(auth).catch(() => startFirestoreSync());
@@ -1122,7 +1199,23 @@
       }
     }
 
-    // ==================== THÔNG BÁO ĐẨY & BÁO THỨC CỤC BỘ ANDROID ====================
+    // ==================== HỆ THỐNG BÁO THỨC CHUẨN GIỜ ĐỊA PHƯƠNG & KÊNH ANDROID ====================
+    async function ensureAndroidChannel() {
+      const LocalNotifications = getLocalNotifPlugin();
+      if (!LocalNotifications || !LocalNotifications.createChannel) return;
+      try {
+        await LocalNotifications.createChannel({
+          id: 'h3k_alarm_channel',
+          name: 'Báo thức & Tin nhắn Family H3K',
+          description: 'Nhắc lịch học chính xác giờ và tin nhắn gia đình',
+          importance: 5,
+          visibility: 1,
+          vibration: true,
+          lights: true
+        });
+      } catch (e) {}
+    }
+
     function initNativeNotificationListeners() {
       const PushNotifications = getPushPlugin();
       if (PushNotifications) {
@@ -1138,15 +1231,6 @@
               updatedAt: new Date().toISOString()
             });
             updatePushModalUI();
-            showToast("✅ Đã đồng bộ thiết bị lên Firebase!");
-          }
-        });
-
-        PushNotifications.addListener('registrationError', (err) => {
-          const errBox = document.getElementById('diag-error-box');
-          if (errBox) {
-            errBox.classList.remove('hidden');
-            errBox.innerText = "Lỗi đăng ký Token Android: " + JSON.stringify(err);
           }
         });
       }
@@ -1166,12 +1250,38 @@
     }
     initNativeNotificationListeners();
 
-    // Tự động đặt lịch báo thức hàng tuần ngay trên điện thoại Android
+    // Tính toán chính xác mốc Date() tiếp theo theo giờ địa phương của máy (sửa triệt để lỗi lệch 2 giờ)
+    function computeNextLocalAlarmDate(dayCode, startHHMM, minsBefore) {
+      const targetJsDay = dayCode === "CN" ? 0 : (Number(dayCode) - 1); // 0=CN, 1=T2 ... 6=T7
+      const [hh, mm] = startHHMM.split(':').map(Number);
+      const now = new Date();
+
+      const candidate = new Date(
+        now.getFullYear(),
+        now.getMonth(),
+        now.getDate(),
+        hh,
+        mm - Number(minsBefore || 0),
+        0,
+        0
+      );
+
+      let diffDays = (targetJsDay - now.getDay() + 7) % 7;
+      candidate.setDate(candidate.getDate() + diffDays);
+
+      // Nếu hôm nay là ngày học nhưng giờ báo đã trôi qua, dời sang tuần sau
+      if (candidate.getTime() <= now.getTime() + 5000) {
+        candidate.setDate(candidate.getDate() + 7);
+      }
+      return candidate;
+    }
+
     async function syncNativeScheduleAlarms() {
       const LocalNotifications = getLocalNotifPlugin();
       if (!LocalNotifications) return;
 
       try {
+        await ensureAndroidChannel();
         const perm = await LocalNotifications.checkPermissions();
         if (perm.display !== 'granted') return;
 
@@ -1180,63 +1290,104 @@
           await LocalNotifications.cancel({ notifications: pending.notifications });
         }
 
-        const dayMap = { "CN": 1, "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7 };
         const notificationsToSchedule = [];
-        let notifId = 1000;
+        let notifId = 2000;
 
         (appState.schedules || []).forEach(sch => {
           if (!sch.notify || !sch.start) return;
-          const [hh, mm] = sch.start.split(':').map(Number);
-          const minsBefore = Number(sch.notifyMins || 15);
-          let totalMins = hh * 60 + mm - minsBefore;
-          if (totalMins < 0) totalMins += 1440;
-          const alarmHour = Math.floor(totalMins / 60);
-          const alarmMin = totalMins % 60;
-
-          const speechText = `Nhắc lịch học của ${sch.student || 'con'}. Còn ${minsBefore} phút nữa đến giờ học môn ${sch.subject}, lúc ${sch.start}. ${sch.note ? 'Lưu ý: ' + sch.note : ''}`;
+          const minsBefore = Number(sch.notifyMins ?? 15);
+          const timeText = minsBefore > 0 ? `Còn ${minsBefore} phút nữa đến giờ học` : `Đã đến giờ học`;
+          const speechText = `Nhắc lịch học của ${sch.student || 'con'}. ${timeText} môn ${sch.subject}, lúc ${sch.start}. ${sch.note ? 'Lưu ý: ' + sch.note : ''}`;
 
           (sch.days || []).forEach(d => {
-            const weekday = dayMap[String(d)];
-            if (!weekday) return;
+            const exactDate = computeNextLocalAlarmDate(String(d), sch.start, minsBefore);
             notificationsToSchedule.push({
               id: notifId++,
               title: `⏰ Nhắc lịch học: ${sch.subject} (${sch.student})`,
-              body: `Bắt đầu lúc ${sch.start}${sch.note ? ' • ' + sch.note : ''}`,
-              schedule: { on: { weekday, hour: alarmHour, minute: alarmMin }, repeats: true },
+              body: `Lúc ${sch.start}${sch.note ? ' • ' + sch.note : ''}`,
+              channelId: 'h3k_alarm_channel',
+              schedule: {
+                at: exactDate,
+                allowWhileIdle: true
+              },
               extra: { speechText }
             });
           });
         });
 
+        scheduledAlarmCount = notificationsToSchedule.length;
         if (notificationsToSchedule.length > 0) {
           await LocalNotifications.schedule({ notifications: notificationsToSchedule });
         }
+        updatePushModalUI();
       } catch (e) {
-        console.warn("Lỗi đặt báo thức cục bộ:", e);
+        console.warn("Lỗi đặt lịch:", e);
       }
+    }
+
+    // Vòng kiểm tra dự phòng mỗi 20 giây để đảm bảo đúng từng phút theo đồng hồ điện thoại
+    const triggeredMinuteCache = new Set();
+    setInterval(() => {
+      const now = new Date();
+      const todayCode = String(now.getDay() === 0 ? "CN" : now.getDay() + 1);
+      const nowTotalMins = now.getHours() * 60 + now.getMinutes();
+
+      (appState.schedules || []).forEach(sch => {
+        if (!sch.notify || !sch.start) return;
+        const days = Array.isArray(sch.days) ? sch.days : [String(sch.day)];
+        if (!days.includes(todayCode)) return;
+
+        const [hh, mm] = sch.start.split(':').map(Number);
+        const minsBefore = Number(sch.notifyMins ?? 15);
+        let alarmTotalMins = hh * 60 + mm - minsBefore;
+        if (alarmTotalMins < 0) alarmTotalMins += 1440;
+
+        if (nowTotalMins === alarmTotalMins) {
+          const cacheKey = `${todayISO}_${sch.id}_${alarmTotalMins}`;
+          if (!triggeredMinuteCache.has(cacheKey)) {
+            triggeredMinuteCache.add(cacheKey);
+            const timeText = minsBefore > 0 ? `Còn ${minsBefore} phút nữa đến giờ học` : `Đã đến giờ học`;
+            const speechText = `Nhắc lịch học của ${sch.student || 'con'}. ${timeText} môn ${sch.subject}, lúc ${sch.start}. ${sch.note ? 'Lưu ý: ' + sch.note : ''}`;
+            fireImmediateDeviceNotification(`⏰ Nhắc lịch học: ${sch.subject} (${sch.student})`, `Lúc ${sch.start}${sch.note ? ' • ' + sch.note : ''}`, speechText);
+            syncNativeScheduleAlarms();
+          }
+        }
+      });
+    }, 20000);
+
+    async function fireImmediateDeviceNotification(title, body, speechText) {
+      triggerLoudAlarmAndSpeech(speechText);
+      const LocalNotifications = getLocalNotifPlugin();
+      if (!LocalNotifications) return;
+      try {
+        await ensureAndroidChannel();
+        await LocalNotifications.schedule({
+          notifications: [{
+            id: Math.floor(Date.now() % 1000000),
+            title,
+            body,
+            channelId: 'h3k_alarm_channel',
+            schedule: { at: new Date(Date.now() + 500), allowWhileIdle: true },
+            extra: { speechText }
+          }]
+        });
+      } catch (e) {}
     }
 
     function updatePushModalUI() {
       const envEl = document.getElementById('diag-env');
       const statusEl = document.getElementById('push-status-text');
-      const tokenStateEl = document.getElementById('diag-token-state');
+      const alarmCountEl = document.getElementById('diag-alarm-count');
       const errBox = document.getElementById('diag-error-box');
       if (errBox) errBox.classList.add('hidden');
 
       const hasNative = !!(getPushPlugin() || getLocalNotifPlugin());
-      envEl.innerText = hasNative ? "✅ Ứng dụng Android Gốc (.APK)" : "🌐 Đang xem trước giao diện Web";
+      envEl.innerText = hasNative ? "✅ Ứng dụng Android Gốc (.APK)" : "🌐 Giao diện xem trước";
       envEl.className = hasNative ? "font-extrabold text-emerald-600" : "font-extrabold text-amber-600";
 
-      statusEl.innerText = savedFcmToken ? "✅ Đã cấp quyền hệ thống" : "⏳ Bấm nút bên dưới để cấp quyền";
-
-      if (savedFcmToken) {
-        tokenStateEl.innerText = "✅ Đã lưu (" + savedFcmToken.slice(0, 10) + "...)";
-        tokenStateEl.className = "font-extrabold text-emerald-600";
-        document.getElementById('bell-badge').classList.add('hidden');
-      } else {
-        tokenStateEl.innerText = "❌ Chưa có Token";
-        tokenStateEl.className = "font-extrabold text-rose-600";
-      }
+      statusEl.innerText = hasNative ? "✅ Sẵn sàng nhận thông báo" : "⏳ Chưa cài APK";
+      if (alarmCountEl) alarmCountEl.innerText = `${scheduledAlarmCount} lịch đã đặt`;
+      if (hasNative) document.getElementById('bell-badge').classList.add('hidden');
     }
 
     window.registerNativeNotifications = async function(interactive = true) {
@@ -1255,7 +1406,9 @@
             localPerm = await LocalNotifications.requestPermissions();
           }
           if (localPerm.display === 'granted') {
-            syncNativeScheduleAlarms();
+            await syncNativeScheduleAlarms();
+          } else {
+            throw new Error("Bạn chưa bật quyền Thông báo. Hãy vào Cài đặt điện thoại -> Ứng dụng -> Family H3K -> Bật Thông báo.");
           }
         }
 
@@ -1264,12 +1417,12 @@
           if (pushPerm.receive !== 'granted') {
             pushPerm = await PushNotifications.requestPermissions();
           }
-          if (pushPerm.receive !== 'granted') {
-            throw new Error("Bạn đã tắt quyền thông báo. Vào Cài đặt điện thoại -> Ứng dụng -> Family H3K -> Bật Thông báo.");
+          if (pushPerm.receive === 'granted') {
+            await PushNotifications.register();
           }
-          await PushNotifications.register();
         }
         updatePushModalUI();
+        if (interactive) showToast("✅ Đã làm mới quyền thông báo & hẹn giờ chuẩn xác!");
       } catch (err) {
         updatePushModalUI();
         if (errBox && interactive) {
@@ -1279,41 +1432,39 @@
       }
     };
 
-    // ==================== BỘ ĐỌC GIỌNG NÓI TIẾNG VIỆT ====================
-    let audioUnlocked = false;
-    function unlockSpeechEngineOnce() {
-      if (audioUnlocked) return;
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (AudioCtx) {
-          const ctx = new AudioCtx();
-          if (ctx.state === 'suspended') ctx.resume();
+    // ==================== BỘ ĐỌC GIỌNG NÓI HỆ THỐNG ANDROID (TTS) ====================
+    async function speakVietnameseText(text) {
+      if (!text) return;
+      const NativeTTS = getNativeTtsPlugin();
+      if (NativeTTS && typeof NativeTTS.speak === 'function') {
+        try {
+          await NativeTTS.stop().catch(() => {});
+          await NativeTTS.speak({
+            text: text,
+            lang: 'vi-VN',
+            rate: 0.95,
+            pitch: 1.0,
+            volume: 1.0,
+            category: 'ambient'
+          });
+          return;
+        } catch (e) {
+          console.warn("Native TTS fallback:", e);
         }
-        if ('speechSynthesis' in window) {
-          const silentUtter = new SpeechSynthesisUtterance('');
-          silentUtter.volume = 0;
-          window.speechSynthesis.speak(silentUtter);
-        }
-        audioUnlocked = true;
-      } catch (e) {}
-    }
-    ['touchstart', 'click'].forEach(evt =>
-      document.addEventListener(evt, unlockSpeechEngineOnce, { once: true, passive: true })
-    );
+      }
 
-    function speakVietnameseText(text) {
-      if (!('speechSynthesis' in window) || !text) return;
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = 'vi-VN';
-      utter.rate = 0.95;
-      utter.volume = 1.0;
-
-      const voices = window.speechSynthesis.getVoices();
-      const viVoice = voices.find(v => v.lang.includes('vi') && v.name.includes('Google')) ||
-                      voices.find(v => v.lang.includes('vi'));
-      if (viVoice) utter.voice = viVoice;
-      window.speechSynthesis.speak(utter);
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'vi-VN';
+        utter.rate = 0.95;
+        utter.volume = 1.0;
+        const voices = window.speechSynthesis.getVoices();
+        const viVoice = voices.find(v => v.lang.includes('vi') && v.name.includes('Google')) ||
+                        voices.find(v => v.lang.includes('vi'));
+        if (viVoice) utter.voice = viVoice;
+        window.speechSynthesis.speak(utter);
+      }
     }
 
     window.triggerLoudAlarmAndSpeech = function(speechText) {
@@ -1327,6 +1478,7 @@
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (AudioCtx) {
           const ctx = new AudioCtx();
+          if (ctx.state === 'suspended') ctx.resume();
           [0, 0.35, 0.7].forEach((t, i) => {
             const osc = ctx.createOscillator();
             const gain = ctx.createGain();
@@ -1343,7 +1495,7 @@
       } catch (e) {}
 
       if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
-      setTimeout(() => speakVietnameseText(speechText), 1000);
+      setTimeout(() => speakVietnameseText(speechText), 800);
     };
 
     window.replayPendingSpeech = function() {
@@ -1352,8 +1504,48 @@
 
     window.sendTestNotification = async function() {
       await registerNativeNotifications(false);
-      triggerLoudAlarmAndSpeech("Báo thức gia đình H3K. Hệ thống chuông báo và đọc ghi chú lịch học cho Khoa và Khang đã sẵn sàng.");
-      showToast("🔔 Đang phát chuông và đọc thử giọng nói tiếng Việt!");
+      const testText = "Báo thức gia đình H3K. Hệ thống thông báo đẩy và đọc giọng tiếng Việt đã hoạt động chính xác.";
+      await fireImmediateDeviceNotification("🔔 Kiểm tra Family H3K", testText, testText);
+      showToast("🔔 Đã bắn thông báo đẩy & đọc giọng tiếng Việt!");
+    };
+
+    // ==================== TIN NHẮN GIA ĐÌNH ====================
+    window.sendFamilyMessage = function() {
+      const input = document.getElementById('chat-input-text');
+      const text = input.value.trim();
+      if (!text) return showToast("Vui lòng nhập nội dung tin nhắn!");
+
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' • ' + now.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+      const msgId = Date.now();
+      const newMsg = {
+        id: msgId,
+        sender: currentRole || "Cha",
+        text,
+        time: timeStr
+      };
+
+      lastKnownMsgId = msgId;
+      localStorage.setItem("h3k_last_msg_id", String(msgId));
+
+      if (!Array.isArray(appState.messages)) appState.messages = [];
+      appState.messages.push(newMsg);
+      if (appState.messages.length > 50) appState.messages = appState.messages.slice(-50);
+
+      input.value = "";
+      saveState();
+      showToast("📨 Đã gửi tin nhắn đến các máy trong gia đình!");
+    };
+
+    window.sendQuickChat = function(quickText) {
+      document.getElementById('chat-input-text').value = quickText;
+      sendFamilyMessage();
+    };
+
+    window.clearOldMessages = function() {
+      appState.messages = [];
+      saveState();
+      showToast("Đã dọn sạch bảng tin nhắn!");
     };
 
     // ==================== NAVIGATION & MODALS ====================
@@ -1362,13 +1554,18 @@
       if (tabName === 'finance' && !isParent) {
         return showToast("🔒 Chỉ Cha hoặc Mẹ mới có quyền xem mục Tài chính!");
       }
-      ['dashboard', 'finance', 'study', 'tasks'].forEach(t => {
+      ['dashboard', 'finance', 'study', 'tasks', 'chat'].forEach(t => {
         document.getElementById('tab-' + t).classList.add('hidden');
         document.getElementById('nav-' + t).classList.remove('dock-active');
       });
       document.getElementById('tab-' + tabName).classList.remove('hidden');
       document.getElementById('nav-' + tabName).classList.add('dock-active');
       if (tabName === 'finance') renderAnnualChart();
+      if (tabName === 'chat') {
+        document.getElementById('chat-unread-dot').classList.add('hidden');
+        const listEl = document.getElementById('family-chat-list');
+        if (listEl) listEl.scrollTop = listEl.scrollHeight;
+      }
     };
 
     window.openModal = id => {
@@ -1472,7 +1669,7 @@
         document.getElementById('sch-subject').value = first.subject || "";
         document.getElementById('sch-note').value = first.note || "";
         document.getElementById('sch-notify-enable').checked = !!first.notify;
-        document.getElementById('sch-notify-mins').value = first.notifyMins || 15;
+        document.getElementById('sch-notify-mins').value = String(first.notifyMins ?? 15);
         document.getElementById('sch-add-task').checked = false;
         checkboxes.forEach(cb => cb.checked = mergedDays.includes(cb.value));
       } else {
@@ -1521,7 +1718,7 @@
       closeModal('modal-schedule');
       saveState();
       registerNativeNotifications(false);
-      showToast(addToTask ? "Đã lưu lịch học & thêm vào Nhiệm vụ! ✅" : "Đã lưu lịch học & đặt báo thức! 📅");
+      showToast("Đã lưu lịch học & đặt báo thức chuẩn giờ! ⏰");
     };
 
     window.deleteScheduleGroup = function(idsStr) {
@@ -1665,7 +1862,14 @@
       document.getElementById('dash-savings').innerText = formatVND(appState.savings);
       document.getElementById('dash-expense').innerText = formatVND(monthExpense);
       document.getElementById('dash-classes').innerText = `${todayClasses.length} môn`;
-      document.getElementById('dash-tasks').innerText = `${pendingTasks.length} việc`;
+
+      const msgs = appState.messages || [];
+      if (msgs.length > 0) {
+        const last = msgs[msgs.length - 1];
+        document.getElementById('dash-last-msg').innerText = `${last.sender}: ${last.text}`;
+      } else {
+        document.getElementById('dash-last-msg').innerText = "Chưa có tin nhắn";
+      }
 
       const targetKid = currentRole === "Khang" ? "Khang" : "Khoa";
       const kidStars = appState.tasks.filter(t => t.done && t.who === targetKid).reduce((s, t) => s + Number(t.stars), 0);
@@ -1703,15 +1907,36 @@
       `));
       document.getElementById('dash-highlights').innerHTML = hl.length ? hl.join('') : `<p class="text-xs text-slate-400 text-center py-3">Hôm nay cả nhà đã hoàn thành hết mọi việc! 🎉</p>`;
 
-      if (savedFcmToken) {
-        document.getElementById('bell-badge').classList.add('hidden');
-      }
-
       renderFinance();
       renderAnnualChart();
       renderStudy();
       renderTasks();
+      renderFamilyChat();
       if (window.lucide) window.lucide.createIcons();
+    }
+
+    function renderFamilyChat() {
+      const container = document.getElementById('family-chat-list');
+      if (!container) return;
+      const msgs = appState.messages || [];
+      if (!msgs.length) {
+        container.innerHTML = `<p class="text-xs text-center text-slate-400 py-8">Chưa có tin nhắn nào. Hãy gửi lời nhắn đầu tiên cho cả nhà! 💬</p>`;
+        return;
+      }
+
+      const icons = { "Cha": "👨", "Mẹ": "👩", "Khoa": "👦", "Khang": "🧒" };
+      container.innerHTML = msgs.map(m => {
+        const isMe = m.sender === (currentRole || "Cha");
+        return `
+          <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
+            <span class="text-[10px] font-bold text-slate-400 mb-0.5 px-1">${icons[m.sender] || '💬'} ${m.sender} • ${m.time || ''}</span>
+            <div class="max-w-[82%] px-3.5 py-2.5 rounded-2xl text-xs font-semibold leading-relaxed ${isMe ? 'bg-violet-600 text-white rounded-br-sm' : 'bg-slate-100 text-slate-800 rounded-bl-sm'}">
+              ${m.text}
+            </div>
+          </div>
+        `;
+      }).join('');
+      container.scrollTop = container.scrollHeight;
     }
 
     function renderFinance() {
@@ -1851,7 +2076,7 @@
                 </div>
                 <h4 class="font-extrabold text-slate-800 text-sm mt-1">${s.subject}</h4>
                 ${s.note ? `<p class="text-xs text-slate-500 mt-0.5">📝 ${s.note}</p>` : ''}
-                ${s.notify ? `<p class="text-[10px] text-teal-600 font-bold mt-1 flex items-center gap-1"><i data-lucide="alarm-clock" class="w-3 h-3"></i> Báo thức & đọc ghi chú trước ${s.notifyMins || 15}p</p>` : ''}
+                ${s.notify ? `<p class="text-[10px] text-teal-600 font-bold mt-1 flex items-center gap-1"><i data-lucide="alarm-clock" class="w-3 h-3"></i> Báo thức trước ${s.notifyMins ?? 15}p & đọc ghi chú</p>` : ''}
               </div>
             </div>
             <div class="flex items-center gap-1 shrink-0">
