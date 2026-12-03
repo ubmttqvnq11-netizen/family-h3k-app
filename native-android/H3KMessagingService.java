@@ -5,20 +5,12 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.media.AudioAttributes;
 import android.os.Build;
-import android.os.Bundle;
-import android.os.PowerManager;
-import android.speech.tts.TextToSpeech;
-import android.speech.tts.UtteranceProgressListener;
 import androidx.core.app.NotificationCompat;
 import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
-import java.util.Locale;
 
 public class H3KMessagingService extends FirebaseMessagingService {
-    private static TextToSpeech ttsEngine;
-
     @Override
     public void onMessageReceived(RemoteMessage remoteMessage) {
         String title = "Family H3K";
@@ -38,58 +30,15 @@ public class H3KMessagingService extends FirebaseMessagingService {
             speechText = title + ". " + body;
         }
 
-        // Lọc bỏ biểu tượng cảm xúc (emoji) để giọng đọc tiếng Việt mượt mà
-        final String cleanSpeech = speechText
-            .replaceAll("[^\\p{L}\\p{N}\\p{P}\\p{Z}]", " ")
-            .replaceAll("\\s+", " ")
-            .trim();
-
         showLockScreenNotification(title, body);
-        if (!cleanSpeech.isEmpty() && !cleanSpeech.equals(".")) {
-            speakOnLockScreen(cleanSpeech);
+
+        Intent serviceIntent = new Intent(this, H3kSpeechService.class);
+        serviceIntent.putExtra("speechText", speechText);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(serviceIntent);
+        } else {
+            startService(serviceIntent);
         }
-    }
-
-    private void speakOnLockScreen(final String textToRead) {
-        PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-        final PowerManager.WakeLock wakeLock = pm.newWakeLock(
-            PowerManager.PARTIAL_WAKE_LOCK, "FamilyH3K:FCMVoiceWakeLock"
-        );
-        wakeLock.acquire(15000L);
-
-        final Context appContext = getApplicationContext();
-        if (ttsEngine != null) {
-            try { ttsEngine.shutdown(); } catch (Exception ignored) {}
-        }
-
-        ttsEngine = new TextToSpeech(appContext, status -> {
-            if (status == TextToSpeech.SUCCESS) {
-                ttsEngine.setLanguage(new Locale("vi", "VN"));
-                ttsEngine.setSpeechRate(0.95f);
-                ttsEngine.setAudioAttributes(
-                    new AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                        .build()
-                );
-
-                ttsEngine.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-                    @Override public void onStart(String utteranceId) {}
-                    @Override public void onDone(String utteranceId) {
-                        if (wakeLock.isHeld()) wakeLock.release();
-                    }
-                    @Override public void onError(String utteranceId) {
-                        if (wakeLock.isHeld()) wakeLock.release();
-                    }
-                });
-
-                Bundle params = new Bundle();
-                params.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, "H3K_FCM_SPEAK");
-                ttsEngine.speak(textToRead, TextToSpeech.QUEUE_FLUSH, params, "H3K_FCM_SPEAK");
-            } else {
-                if (wakeLock.isHeld()) wakeLock.release();
-            }
-        });
     }
 
     private void showLockScreenNotification(String title, String body) {
