@@ -1293,19 +1293,28 @@
         const perm = await LocalNotifications.checkPermissions();
         if (perm.display !== 'granted') return;
 
+        // 1. Hủy toàn bộ báo thức cũ đang chờ
         const pending = await LocalNotifications.getPending();
         if (pending && pending.notifications && pending.notifications.length > 0) {
           await LocalNotifications.cancel({ notifications: pending.notifications });
         }
 
+        // 2. Xóa các thông báo cũ trên khay để tránh Android giữ cache ID cũ
+        if (LocalNotifications.getDeliveredNotifications && LocalNotifications.removeDeliveredNotifications) {
+          const delivered = await LocalNotifications.getDeliveredNotifications();
+          if (delivered && delivered.notifications && delivered.notifications.length > 0) {
+            await LocalNotifications.removeDeliveredNotifications({ notifications: delivered.notifications });
+          }
+        }
+
         const notificationsToSchedule = [];
-        let notifId = 3000;
+        // Tạo mã gốc ngẫu nhiên theo phiên đồng bộ để Android luôn coi là lịch mới 100%
+        let notifId = Math.floor(Date.now() % 100000) * 100 + 1;
 
         (appState.schedules || []).forEach(sch => {
           if (!sch.notify || !sch.start) return;
           const minsBefore = Number(sch.notifyMins ?? 15);
           const timeText = minsBefore > 0 ? `Còn ${minsBefore} phút nữa đến giờ học` : `Đã đến giờ học`;
-          // Viết câu tự nhiên không chứa emoji để hệ thống Android TTS đọc chuẩn tiếng Việt
           const speechText = `Nhắc lịch học của ${sch.student || 'con'}. ${timeText} môn ${sch.subject}, lúc ${sch.start}. ${sch.note ? 'Lưu ý: ' + sch.note : ''}`;
 
           (sch.days || []).forEach(d => {
