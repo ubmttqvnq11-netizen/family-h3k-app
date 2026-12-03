@@ -917,7 +917,7 @@
     let savedFcmToken = localStorage.getItem("h3k_fcm_token") || "";
     const todayISO = new Date().toISOString().split('T')[0];
 
-    const getPushPlugin = () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.PushNotifications;
+const getPushPlugin = () => null;
     const getLocalNotifPlugin = () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
     const getNativeTtsPlugin = () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech;
 
