@@ -52,6 +52,7 @@ jobs:
           import android.content.Context;
           import android.content.Intent;
           import android.media.AudioAttributes;
+          import android.media.AudioManager;
           import android.os.Build;
           import android.os.Bundle;
           import android.os.IBinder;
@@ -92,6 +93,18 @@ jobs:
                   );
                   wakeLock = wl;
                   wakeLock.acquire(20000L);
+
+                  // Đảm bảo âm lượng kênh Báo thức không bị tắt tiếng
+                  try {
+                      AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                      if (am != null) {
+                          int maxVol = am.getStreamMaxVolume(AudioManager.STREAM_ALARM);
+                          int curVol = am.getStreamVolume(AudioManager.STREAM_ALARM);
+                          if (curVol < maxVol / 2) {
+                              am.setStreamVolume(AudioManager.STREAM_ALARM, (int) (maxVol * 0.85), 0);
+                          }
+                      }
+                  } catch (Exception ignored) {}
 
                   final String cleanSpeech = textToRead
                       .replaceAll("[^\\p{L}\\p{N}\\p{P}\\p{Z}]", " ")
@@ -159,7 +172,7 @@ jobs:
           }
           EOF
 
-          # 2. Tạo tệp H3kVoiceReceiver.java (Bộ nhận báo thức lịch học nội bộ)
+          # 2. Tạo tệp H3kVoiceReceiver.java (Bóc tách mọi định dạng dữ liệu của Capacitor v6)
           cat << 'EOF' > android/app/src/main/java/com/family/h3k/H3kVoiceReceiver.java
           package com.family.h3k;
 
@@ -168,53 +181,74 @@ jobs:
           import android.content.Intent;
           import android.os.Build;
           import android.os.Bundle;
+          import android.os.PersistableBundle;
           import org.json.JSONObject;
 
           public class H3kVoiceReceiver extends BroadcastReceiver {
-              @Override
-              public void onReceive(Context context, Intent intent) {
-                  if (intent == null) return;
+              private String extractFromBundle(Bundle bundle) {
+                  if (bundle == null) return "";
+                  String title = bundle.getString("title", "");
+                  String body = bundle.getString("body", "");
+                  String speechText = bundle.getString("speechText", "");
 
-                  String title = intent.getStringExtra("title");
-                  String body = intent.getStringExtra("body");
-                  String speechText = intent.getStringExtra("speechText");
+                  if (speechText != null && !speechText.trim().isEmpty()) return speechText;
 
-                  Bundle extras = intent.getExtras();
-                  if (extras != null) {
-                      for (String key : extras.keySet()) {
-                          Object val = extras.get(key);
-                          if (val instanceof String && ((String) val).trim().startsWith("{")) {
+                  for (String key : bundle.keySet()) {
+                      Object val = bundle.get(key);
+                      if (val instanceof String) {
+                          String str = ((String) val).trim();
+                          if (str.startsWith("{")) {
                               try {
-                                  JSONObject json = new JSONObject((String) val);
-                                  if (title == null || title.isEmpty()) title = json.optString("title", "");
-                                  if (body == null || body.isEmpty()) body = json.optString("body", "");
+                                  JSONObject json = new JSONObject(str);
+                                  if (title.isEmpty()) title = json.optString("title", "");
+                                  if (body.isEmpty()) body = json.optString("body", "");
                                   JSONObject extraObj = json.optJSONObject("extra");
                                   if (extraObj != null && extraObj.has("speechText")) {
-                                      speechText = extraObj.optString("speechText", "");
+                                      String sp = extraObj.optString("speechText", "");
+                                      if (!sp.isEmpty()) return sp;
                                   }
                               } catch (Exception ignored) {}
                           }
+                      } else if (val instanceof Bundle) {
+                          String nested = extractFromBundle((Bundle) val);
+                          if (!nested.isEmpty()) return nested;
+                      } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && val instanceof PersistableBundle) {
+                          PersistableBundle pb = (PersistableBundle) val;
+                          if (pb.containsKey("speechText")) return pb.getString("speechText", "");
                       }
                   }
 
-                  String rawText = (speechText != null && !speechText.trim().isEmpty())
-                      ? speechText
-                      : ((title != null ? title : "") + ". " + (body != null ? body : "")).trim();
+                  if (title.isEmpty() && bundle.get("android.title") != null) {
+                      title = String.valueOf(bundle.get("android.title"));
+                  }
+                  if (body.isEmpty() && bundle.get("android.text") != null) {
+                      body = String.valueOf(bundle.get("android.text"));
+                  }
 
-                  if (!rawText.isEmpty() && !rawText.equals(".")) {
-                      Intent serviceIntent = new Intent(context, H3kSpeechService.class);
-                      serviceIntent.putExtra("speechText", rawText);
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                          context.startForegroundService(serviceIntent);
-                      } else {
-                          context.startService(serviceIntent);
-                      }
+                  return (title + ". " + body).trim();
+              }
+
+              @Override
+              public void onReceive(Context context, Intent intent) {
+                  if (intent == null) return;
+                  String rawText = extractFromBundle(intent.getExtras());
+
+                  if (rawText.isEmpty() || rawText.equals(".")) {
+                      rawText = "Bạn có thông báo nhắc lịch mới từ Family H3K.";
+                  }
+
+                  Intent serviceIntent = new Intent(context, H3kSpeechService.class);
+                  serviceIntent.putExtra("speechText", rawText);
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      context.startForegroundService(serviceIntent);
+                  } else {
+                      context.startService(serviceIntent);
                   }
               }
           }
           EOF
 
-          # 3. Tạo tệp H3KMessagingService.java (Dịch vụ nhận tin nhắn đẩy từ xa)
+          # 3. Tạo tệp H3KMessagingService.java
           cat << 'EOF' > android/app/src/main/java/com/family/h3k/H3KMessagingService.java
           package com.family.h3k;
 
@@ -293,7 +327,7 @@ jobs:
           }
           EOF
 
-          # 4. Cấu hình Gradle và AndroidManifest.xml
+          # 4. Cấu hình Gradle và AndroidManifest.xml (exported="true" để AlarmManager gọi được Receiver)
           python3 - << 'EOF'
           import os
 
@@ -329,14 +363,19 @@ jobs:
               <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
           """
           if "android.permission.WAKE_LOCK" not in xml:
               xml = xml.replace("<application", perms + "\n    <application", 1)
 
           components = """
-              <receiver android:name="com.family.h3k.H3kVoiceReceiver" android:exported="false">
+              <receiver
+                  android:name="com.family.h3k.H3kVoiceReceiver"
+                  android:enabled="true"
+                  android:exported="true">
                   <intent-filter>
                       <action android:name="com.capacitorjs.plugins.localnotifications.NOTIFICATION_RECEIVER" />
+                      <action android:name="android.intent.action.BOOT_COMPLETED" />
                   </intent-filter>
               </receiver>
 
