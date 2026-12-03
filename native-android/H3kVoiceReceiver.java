@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.os.PowerManager;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import org.json.JSONObject;
 import java.util.Locale;
 
 public class H3kVoiceReceiver extends BroadcastReceiver {
@@ -17,25 +18,64 @@ public class H3kVoiceReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         if (intent == null) return;
 
-        // Lấy tiêu đề và nội dung từ thông báo nội bộ của chính Family H3K
-        String title = intent.getStringExtra("title");
-        String body = intent.getStringExtra("body");
-        if (title == null && intent.getExtras() != null) {
-            Object t = intent.getExtras().get("android.title");
-            Object b = intent.getExtras().get("android.text");
-            if (t != null) title = t.toString();
-            if (b != null) body = b.toString();
+        String title = "";
+        String body = "";
+        String speechText = "";
+
+        // 1. Lấy dữ liệu trực tiếp nếu có
+        if (intent.hasExtra("title")) title = intent.getStringExtra("title");
+        if (intent.hasExtra("body")) body = intent.getStringExtra("body");
+        if (intent.hasExtra("speechText")) speechText = intent.getStringExtra("speechText");
+
+        // 2. Bóc tách chuỗi JSON từ Capacitor LocalNotifications (khi hẹn giờ chạy ngầm)
+        Bundle extras = intent.getExtras();
+        if (extras != null) {
+            for (String key : extras.keySet()) {
+                Object val = extras.get(key);
+                if (val instanceof String) {
+                    String strVal = (String) val;
+                    if (strVal.trim().startsWith("{")) {
+                        try {
+                            JSONObject json = new JSONObject(strVal);
+                            if (title == null || title.isEmpty()) title = json.optString("title", "");
+                            if (body == null || body.isEmpty()) body = json.optString("body", "");
+                            if (json.has("extra")) {
+                                JSONObject extraObj = json.optJSONObject("extra");
+                                if (extraObj != null && extraObj.has("speechText")) {
+                                    speechText = extraObj.optString("speechText", "");
+                                }
+                            }
+                        } catch (Exception ignored) {}
+                    }
+                }
+            }
+            if ((title == null || title.isEmpty()) && extras.get("android.title") != null) {
+                title = String.valueOf(extras.get("android.title"));
+            }
+            if ((body == null || body.isEmpty()) && extras.get("android.text") != null) {
+                body = String.valueOf(extras.get("android.text"));
+            }
         }
 
-        String rawText = ((title != null ? title : "") + ". " + (body != null ? body : "")).trim();
-        // Lọc bỏ biểu tượng cảm xúc (emoji) để giọng đọc tiếng Việt mượt mà
-        final String cleanSpeech = rawText.replaceAll("[^\\p{L}\\p{N}\\p{P}\\p{Z}]", " ").replaceAll("\\s+", " ").trim();
+        // Ưu tiên câu thoại đã tối ưu trong extra.speechText
+        String rawText = (speechText != null && !speechText.trim().isEmpty())
+            ? speechText
+            : ((title != null ? title : "") + ". " + (body != null ? body : "")).trim();
+
+        // Lọc bỏ emoji để đọc tiếng Việt tự nhiên
+        final String cleanSpeech = rawText
+            .replaceAll("[^\\p{L}\\p{N}\\p{P}\\p{Z}]", " ")
+            .replaceAll("\\s+", " ")
+            .trim();
+
         if (cleanSpeech.isEmpty() || cleanSpeech.equals(".")) return;
 
-        // Giữ CPU tỉnh tạm thời 15 giây để đọc hết câu ngay cả khi tắt màn hình
+        // Đánh thức CPU và bật sáng nhẹ màn hình khóa trong 15 giây để đọc hết câu
         PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+        @SuppressWarnings("deprecation")
         final PowerManager.WakeLock wakeLock = pm.newWakeLock(
-            PowerManager.PARTIAL_WAKE_LOCK, "FamilyH3K:VoiceWakeLock"
+            PowerManager.SCREEN_DIM_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP | PowerManager.ON_AFTER_RELEASE,
+            "FamilyH3K:AlarmVoiceWakeLock"
         );
         wakeLock.acquire(15000L);
 
@@ -66,8 +106,8 @@ public class H3kVoiceReceiver extends BroadcastReceiver {
                 });
 
                 Bundle params = new Bundle();
-                params.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, "H3K_SPEAK");
-                ttsEngine.speak(cleanSpeech, TextToSpeech.QUEUE_FLUSH, params, "H3K_SPEAK");
+                params.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, "H3K_ALARM_SPEAK");
+                ttsEngine.speak(cleanSpeech, TextToSpeech.QUEUE_FLUSH, params, "H3K_ALARM_SPEAK");
             } else {
                 if (wakeLock.isHeld()) wakeLock.release();
             }
