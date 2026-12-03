@@ -23,10 +23,11 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Install Capacitor & Plugins
+      - name: Install Compatible Capacitor 6 & Plugins
         run: |
+          rm -f package.json package-lock.json
           npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android @capacitor/local-notifications @capacitor-community/text-to-speech
+          npm install @capacitor/core@^6.1.2 @capacitor/cli@^6.1.2 @capacitor/android@^6.1.2 @capacitor/local-notifications@^6.1.1 @capacitor-community/text-to-speech@^5.1.0 --legacy-peer-deps
 
       - name: Initialize Capacitor & Android Project
         run: |
@@ -38,7 +39,6 @@ jobs:
           mkdir -p android/app/src/main/java/com/family/h3k
           cp native-android/H3kVoiceReceiver.java android/app/src/main/java/com/family/h3k/H3kVoiceReceiver.java
 
-          # Bổ sung quyền WAKE_LOCK, SCHEDULE_EXACT_ALARM và đăng ký Receiver vào AndroidManifest.xml
           python3 -c '
           manifest_path = "android/app/src/main/AndroidManifest.xml"
           with open(manifest_path, "r", encoding="utf-8") as f:
