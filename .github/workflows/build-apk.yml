@@ -1,70 +1,41 @@
-name: Build Family H3K APK
+name: Build Android APK
+
 on:
   push:
-    branches: [ main ]
+    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
-          node-version: 22
-      - uses: actions/setup-java@v4
+          node-version: '22'
+
+      - name: Set up Java
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
 
-      - name: Kiểm tra các tệp bắt buộc
-        run: |
-          ls -la
-          for f in package.json capacitor.config.json google-services.json native-android/H3KMessagingService.java www/index.html; do
-            if [ ! -f "$f" ]; then
-              echo "❌ THIẾU TỆP QUAN TRỌNG: $f"
-              exit 1
-            fi
-          done
-          echo "✅ Đã đủ toàn bộ tệp đầu vào!"
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
 
-      - name: Cài đặt Capacitor và khởi tạo Android
-        run: |
-          npm install
-          npx cap add android
+      - name: Sync Capacitor Android
+        run: npx cap sync android
 
-      - name: Tích hợp Firebase và Dịch vụ đọc giọng nói nền
-        run: |
-          cp google-services.json android/app/google-services.json
-          mkdir -p android/app/src/main/java/com/family/h3k
-          cp native-android/H3KMessagingService.java android/app/src/main/java/com/family/h3k/H3KMessagingService.java
-          node -e '
-            const fs = require("fs");
-            
-            let appGradle = fs.readFileSync("android/app/build.gradle", "utf8");
-            appGradle = appGradle.replace("dependencies {", "dependencies {\n    implementation \"com.google.firebase:firebase-messaging:24.0.0\"");
-            if (!appGradle.includes("com.google.gms.google-services")) {
-              appGradle += "\napply plugin: \x27com.google.gms.google-services\x27\n";
-            }
-            fs.writeFileSync("android/app/build.gradle", appGradle);
-
-            let rootGradle = fs.readFileSync("android/build.gradle", "utf8");
-            rootGradle = rootGradle.replace("dependencies {", "dependencies {\n        classpath \"com.google.gms:google-services:4.4.2\"");
-            fs.writeFileSync("android/build.gradle", rootGradle);
-
-            let manifest = fs.readFileSync("android/app/src/main/AndroidManifest.xml", "utf8");
-            const serviceXml = `        <service android:name=".H3KMessagingService" android:exported="false">\n            <intent-filter>\n                <action android:name="com.google.firebase.MESSAGING_EVENT" />\n            </intent-filter>\n        </service>\n    </application>`;
-            manifest = manifest.replace("</application>", serviceXml);
-            fs.writeFileSync("android/app/src/main/AndroidManifest.xml", manifest);
-          '
-
-      - name: Đóng gói file APK
+      - name: Build Debug APK
         run: |
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug
 
-      - name: Xuất file cài đặt APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Family-H3K-APK
