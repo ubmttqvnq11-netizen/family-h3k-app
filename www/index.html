@@ -1366,10 +1366,15 @@
       });
     }, 10000);
 
-    async function fireImmediateDeviceNotification(title, body, speechText) {
-      triggerLoudAlarmAndSpeech(speechText);
+async function fireImmediateDeviceNotification(title, body, speechText) {
       const LocalNotifications = getLocalNotifPlugin();
-      if (!LocalNotifications) return;
+      // Nếu đang xem trên trình duyệt web (không phải APK) thì đọc bằng Web
+      if (!LocalNotifications) {
+        triggerLoudAlarmAndSpeech(speechText);
+        return;
+      }
+
+      // Nếu là APK Android: chỉ đặt thông báo hệ thống để H3kVoiceReceiver tự đọc ở màn hình khóa, tránh đọc trùng 2 lần
       try {
         await ensureAndroidChannel();
         await LocalNotifications.schedule({
@@ -1378,11 +1383,13 @@
             title,
             body,
             channelId: 'h3k_urgent_channel',
-            schedule: { at: new Date(Date.now() + 300), allowWhileIdle: true },
+            schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true },
             extra: { speechText }
           }]
         });
-      } catch (e) {}
+      } catch (e) {
+        triggerLoudAlarmAndSpeech(speechText);
+      }
     }
 
     function updatePushModalUI() {
@@ -1505,11 +1512,11 @@
       if (lastSpokenMessage) triggerLoudAlarmAndSpeech(lastSpokenMessage);
     };
 
-    window.sendTestNotification = async function() {
+window.sendTestNotification = async function() {
       await registerNativeNotifications(false);
-      const testText = "Báo thức gia đình H3K. Hệ thống thông báo đẩy và đọc giọng tiếng Việt đã sẵn sàng.";
-      await fireImmediateDeviceNotification("Kiểm tra Family H3K", testText, testText);
-      showToast("🔔 Đã bắn thông báo đẩy & đọc giọng tiếng Việt!");
+      const testText = "Báo thức gia đình H3K. Hệ thống thông báo đẩy màn hình khóa đang hoạt động tốt.";
+      await fireImmediateDeviceNotification("Kiểm tra màn hình khóa H3K", testText, testText);
+      showToast("⏳ Đã hẹn sau 5 giây! Hãy bấm TẮT MÀN HÌNH NGAY để nghe loa tự đọc.");
     };
 
     // ==================== TIN NHẮN GIA ĐÌNH ====================
