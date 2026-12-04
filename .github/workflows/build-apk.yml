@@ -6,192 +6,464 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
+  build-apk:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
+      - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
 
-      - name: Setup Java JDK 17
+      - name: Set up Java 21
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
 
-      - name: Install Compatible Capacitor 6 & Push Plugins
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Prepare Web Assets & Capacitor Project
         run: |
-          rm -f package.json package-lock.json
+          mkdir -p www
+          if [ -f index.html ]; then cp -f index.html www/index.html; fi
+          if [ -f logo.png ]; then cp -f logo.png www/logo.png; fi
+
           npm init -y
-          npm install @capacitor/core@^6.1.2 @capacitor/cli@^6.1.2 @capacitor/android@^6.1.2 @capacitor/local-notifications@^6.1.1 @capacitor/push-notifications@^6.0.2 @capacitor-community/text-to-speech@^5.1.0 --legacy-peer-deps
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/local-notifications@6 @capacitor-community/text-to-speech@6
 
-      - name: Initialize Capacitor & Android Project
-        run: |
-          npx cap init "Family H3K" "com.family.h3k" --web-dir=www
+          cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "com.familyh3k.app",
+            "appName": "Family H3K",
+            "webDir": "www",
+            "server": {
+              "androidScheme": "https"
+            }
+          }
+          EOF
+
           npx cap add android
 
-      - name: Configure Native Notification Reader, Battery & System Bridge
+      - name: Configure Icons, Permissions, Background Sync Service & Max Volume TTS
         run: |
-          mkdir -p android/app/src/main/java/com/family/h3k
-          if [ -f "google-services.json" ]; then
-            cp google-services.json android/app/google-services.json
+          # 1. Cập nhật Logo & Icon
+          if [ -f www/logo.png ]; then
+            for dir in mipmap-mdpi mipmap-hdpi mipmap-xhdpi mipmap-xxhdpi mipmap-xxxhdpi; do
+              mkdir -p android/app/src/main/res/$dir
+              cp -f www/logo.png android/app/src/main/res/$dir/ic_launcher.png
+              cp -f www/logo.png android/app/src/main/res/$dir/ic_launcher_round.png
+              cp -f www/logo.png android/app/src/main/res/$dir/ic_launcher_foreground.png
+            done
           fi
 
-          # 1. Dịch vụ đọc thông báo chạy ngầm độc lập (kể cả khi tắt app & khóa màn hình)
-          cat << 'EOF' > android/app/src/main/java/com/family/h3k/H3kNotificationReaderService.java
-          package com.family.h3k;
+          # 2. Khai báo đầy đủ quyền trong AndroidManifest.xml
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          sed -i 's|<application|    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n    <uses-permission android:name="android.permission.VIBRATE" />\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />\n    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />\n<application|g' "$MANIFEST"
 
-          import android.app.Notification;
-          import android.content.ComponentName;
+          # Đăng ký Dịch vụ chạy ngầm H3kSyncService, BootReceiver và NotificationListener
+          sed -i 's|</application>|        <service android:name=".H3kSyncService" android:enabled="true" android:exported="false" android:foregroundServiceType="dataSync" />\n        <receiver android:name=".H3kBootReceiver" android:enabled="true" android:exported="true">\n            <intent-filter>\n                <action android:name="android.intent.action.BOOT_COMPLETED" />\n                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />\n            </intent-filter>\n        </receiver>\n        <service android:name=".H3kNotificationSpeakerService" android:label="Family H3K - Đọc nhắc lịch & Tin nhắn" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE" android:exported="true">\n            <intent-filter>\n                <action android:name="android.service.notification.NotificationListenerService" />\n            </intent-filter>\n        </service>\n    </application>|g' "$MANIFEST"
+
+          # 3. Tạo các lớp Java hỗ trợ chạy ngầm 24/7, tự đồng bộ Firestore, ép âm lượng Max 100%
+          JAVA_DIR="android/app/src/main/java/com/familyh3k/app"
+          mkdir -p "$JAVA_DIR"
+
+          # 3A. H3kVoiceHelper.java: Ép âm lượng tối đa & Đọc tiếng Việt qua loa báo thức
+          cat << 'EOF' > "$JAVA_DIR/H3kVoiceHelper.java"
+          package com.familyh3k.app;
+
           import android.content.Context;
-          import android.content.SharedPreferences;
           import android.media.AudioAttributes;
           import android.media.AudioManager;
-          import android.os.Build;
           import android.os.Bundle;
-          import android.os.Handler;
-          import android.os.Looper;
           import android.os.PowerManager;
-          import android.service.notification.NotificationListenerService;
-          import android.service.notification.StatusBarNotification;
           import android.speech.tts.TextToSpeech;
-          import android.speech.tts.UtteranceProgressListener;
           import java.util.Locale;
 
-          public class H3kNotificationReaderService extends NotificationListenerService {
-              private TextToSpeech ttsEngine;
-              private String lastSpokenKey = "";
-              private long lastSpokenTime = 0;
+          public class H3kVoiceHelper {
+              private static TextToSpeech tts;
+              private static boolean isReady = false;
 
-              @Override
-              public void onListenerConnected() {
-                  super.onListenerConnected();
-              }
-
-              @Override
-              public void onListenerDisconnected() {
-                  super.onListenerDisconnected();
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                      try {
-                          requestRebind(new ComponentName(this, H3kNotificationReaderService.class));
-                      } catch (Exception ignored) {}
-                  }
-              }
-
-              @Override
-              public void onNotificationPosted(StatusBarNotification sbn) {
-                  if (sbn == null) return;
-                  if (!"com.family.h3k".equals(sbn.getPackageName())) return;
-
-                  // Kiểm tra cấu hình "Nghe giọng đọc khi có thông báo" trên thiết bị này
-                  SharedPreferences prefs = getSharedPreferences("H3K_PREFS", Context.MODE_PRIVATE);
-                  boolean voiceEnabled = prefs.getBoolean("voice_enabled", true);
-                  if (!voiceEnabled) return;
-
-                  Notification notif = sbn.getNotification();
-                  if (notif == null || notif.extras == null) return;
-
-                  CharSequence titleCs = notif.extras.getCharSequence(Notification.EXTRA_TITLE);
-                  CharSequence textCs = notif.extras.getCharSequence(Notification.EXTRA_TEXT);
-                  CharSequence bigTextCs = notif.extras.getCharSequence(Notification.EXTRA_BIG_TEXT);
-
-                  String title = titleCs != null ? titleCs.toString() : "";
-                  String body = bigTextCs != null ? bigTextCs.toString() : (textCs != null ? textCs.toString() : "");
-                  String rawSpeech = (title + ". " + body).trim();
-
-                  if (rawSpeech.isEmpty() || rawSpeech.equals(".")) return;
-
-                  long now = System.currentTimeMillis();
-                  if (rawSpeech.equals(lastSpokenKey) && (now - lastSpokenTime < 8000)) {
-                      return;
-                  }
-                  lastSpokenKey = rawSpeech;
-                  lastSpokenTime = now;
-
-                  final String cleanSpeech = rawSpeech
-                      .replaceAll("[^\\p{L}\\p{N}\\p{P}\\p{Z}]", " ")
-                      .replaceAll("\\s+", " ")
-                      .trim();
-
-                  // Đợi 700ms sau tiếng "ting" mặc định của thông báo rồi mới cất tiếng đọc
-                  new Handler(Looper.getMainLooper()).postDelayed(() -> speakText(cleanSpeech), 700);
-              }
-
-              private void speakText(final String textToRead) {
-                  PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-                  final PowerManager.WakeLock wakeLock = pm.newWakeLock(
-                      PowerManager.PARTIAL_WAKE_LOCK, "FamilyH3K:ReaderWakeLock"
-                  );
-                  wakeLock.acquire(25000L);
+              public static void speakMaxVolume(Context context, String text) {
+                  if (text == null || text.trim().isEmpty()) return;
+                  final Context appCtx = context.getApplicationContext();
 
                   try {
-                      AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                      AudioManager am = (AudioManager) appCtx.getSystemService(Context.AUDIO_SERVICE);
                       if (am != null) {
                           int maxAlarm = am.getStreamMaxVolume(AudioManager.STREAM_ALARM);
-                          int curAlarm = am.getStreamVolume(AudioManager.STREAM_ALARM);
-                          if (curAlarm < maxAlarm * 0.7) {
-                              am.setStreamVolume(AudioManager.STREAM_ALARM, (int) (maxAlarm * 0.9), 0);
-                          }
+                          am.setStreamVolume(AudioManager.STREAM_ALARM, maxAlarm, 0);
+                          int maxMusic = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+                          am.setStreamVolume(AudioManager.STREAM_MUSIC, maxMusic, 0);
+                          int maxNotif = am.getStreamMaxVolume(AudioManager.STREAM_NOTIFICATION);
+                          am.setStreamVolume(AudioManager.STREAM_NOTIFICATION, maxNotif, 0);
                       }
                   } catch (Exception ignored) {}
 
-                  if (ttsEngine != null) {
-                      try { ttsEngine.shutdown(); } catch (Exception ignored) {}
-                      ttsEngine = null;
-                  }
-
-                  ttsEngine = new TextToSpeech(getApplicationContext(), status -> {
-                      if (status == TextToSpeech.SUCCESS && ttsEngine != null) {
-                          int langRes = ttsEngine.setLanguage(new Locale("vi", "VN"));
-                          if (langRes == TextToSpeech.LANG_MISSING_DATA || langRes == TextToSpeech.LANG_NOT_SUPPORTED) {
-                              ttsEngine.setLanguage(Locale.getDefault());
-                          }
-                          ttsEngine.setSpeechRate(0.95f);
-                          ttsEngine.setPitch(1.0f);
-
-                          AudioAttributes attrs = new AudioAttributes.Builder()
-                              .setUsage(AudioAttributes.USAGE_ALARM)
-                              .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                              .build();
-                          ttsEngine.setAudioAttributes(attrs);
-
-                          ttsEngine.setOnUtteranceProgressListener(new UtteranceProgressListener() {
-                              @Override public void onStart(String utteranceId) {}
-                              @Override public void onDone(String utteranceId) {
-                                  if (wakeLock.isHeld()) wakeLock.release();
-                              }
-                              @Override public void onError(String utteranceId) {
-                                  if (wakeLock.isHeld()) wakeLock.release();
-                              }
-                          });
-
-                          Bundle params = new Bundle();
-                          params.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, "H3K_NOTIF_READ");
-                          params.putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_ALARM);
-                          ttsEngine.speak(textToRead, TextToSpeech.QUEUE_FLUSH, params, "H3K_NOTIF_READ");
-                      } else {
-                          if (wakeLock.isHeld()) wakeLock.release();
+                  try {
+                      PowerManager pm = (PowerManager) appCtx.getSystemService(Context.POWER_SERVICE);
+                      if (pm != null) {
+                          PowerManager.WakeLock wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "familyh3k:VoiceWakeLock");
+                          wl.acquire(15000L);
                       }
-                  }, "com.google.android.tts");
+                  } catch (Exception ignored) {}
+
+                  if (tts != null && isReady) {
+                      doSpeak(text);
+                  } else {
+                      tts = new TextToSpeech(appCtx, status -> {
+                          if (status == TextToSpeech.SUCCESS) {
+                              isReady = true;
+                              tts.setLanguage(new Locale("vi", "VN"));
+                              tts.setSpeechRate(0.95f);
+                              tts.setPitch(1.0f);
+                              AudioAttributes attrs = new AudioAttributes.Builder()
+                                  .setUsage(AudioAttributes.USAGE_ALARM)
+                                  .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                                  .build();
+                              tts.setAudioAttributes(attrs);
+                              doSpeak(text);
+                          }
+                      });
+                  }
               }
 
-              @Override
-              public void onDestroy() {
-                  if (ttsEngine != null) {
-                      try { ttsEngine.shutdown(); } catch (Exception ignored) {}
-                  }
-                  super.onDestroy();
+              private static void doSpeak(String text) {
+                  try {
+                      Bundle params = new Bundle();
+                      params.putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_ALARM);
+                      params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f);
+                      tts.speak(text, TextToSpeech.QUEUE_FLUSH, params, "h3k_voice_" + System.currentTimeMillis());
+                  } catch (Exception ignored) {}
               }
           }
           EOF
 
-          # 2. Cầu nối Native (H3kSystemBridge): Đồng bộ cấu hình & mở cài đặt Pin / Quyền thông báo
-          cat << 'EOF' > android/app/src/main/java/com/family/h3k/H3kSystemBridgePlugin.java
-          package com.family.h3k;
+          # 3B. H3kSyncService.java: Dịch vụ chạy ngầm 24/7 tự động đồng bộ Firestore kể cả khi tắt app
+          cat << 'EOF' > "$JAVA_DIR/H3kSyncService.java"
+          package com.familyh3k.app;
+
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.app.Service;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.os.Build;
+          import android.os.Handler;
+          import android.os.IBinder;
+          import android.os.Looper;
+          import androidx.core.app.NotificationCompat;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+          import java.io.BufferedReader;
+          import java.io.InputStreamReader;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+          import java.text.SimpleDateFormat;
+          import java.util.Calendar;
+          import java.util.Date;
+          import java.util.Locale;
+
+          public class H3kSyncService extends Service {
+              private static final String SYNC_CHANNEL_ID = "h3k_bg_sync_channel";
+              private static final String ALERT_CHANNEL_ID = "h3k_urgent_channel";
+              private static final String FIRESTORE_URL = "https://firestore.googleapis.com/v1/projects/family-h3k/databases/(default)/documents/family_h3k_data/main_state";
+
+              private Handler handler;
+              private Runnable syncTask;
+
+              @Override
+              public void onCreate() {
+                  super.onCreate();
+                  createChannels();
+                  startForeground(1001, buildForegroundNotification());
+
+                  handler = new Handler(Looper.getMainLooper());
+                  syncTask = new Runnable() {
+                      @Override
+                      public void run() {
+                          new Thread(() -> pollFirestoreAndCheckAlerts()).start();
+                          handler.postDelayed(this, 30000); // Kiểm tra mỗi 30 giây
+                      }
+                  };
+                  handler.post(syncTask);
+              }
+
+              @Override
+              public int onStartCommand(Intent intent, int flags, int startId) {
+                  return START_STICKY;
+              }
+
+              @Override
+              public void onDestroy() {
+                  if (handler != null && syncTask != null) {
+                      handler.removeCallbacks(syncTask);
+                  }
+                  super.onDestroy();
+              }
+
+              @Override
+              public IBinder onBind(Intent intent) {
+                  return null;
+              }
+
+              private void createChannels() {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm == null) return;
+
+                      NotificationChannel syncCh = new NotificationChannel(
+                          SYNC_CHANNEL_ID,
+                          "Đồng bộ nền Family H3K",
+                          NotificationManager.IMPORTANCE_MIN
+                      );
+                      syncCh.setShowBadge(false);
+                      nm.createNotificationChannel(syncCh);
+
+                      NotificationChannel alertCh = new NotificationChannel(
+                          ALERT_CHANNEL_ID,
+                          "Nhắc lịch & Tin nhắn khẩn Family H3K",
+                          NotificationManager.IMPORTANCE_HIGH
+                      );
+                      alertCh.enableVibration(true);
+                      alertCh.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+                      nm.createNotificationChannel(alertCh);
+                  }
+              }
+
+              private Notification buildForegroundNotification() {
+                  Intent openIntent = new Intent(this, MainActivity.class);
+                  PendingIntent pi = PendingIntent.getActivity(this, 0, openIntent, PendingIntent.FLAG_IMMUTABLE);
+                  return new NotificationCompat.Builder(this, SYNC_CHANNEL_ID)
+                      .setContentTitle("Family H3K đang trực tuyến")
+                      .setContentText("Tự động nhận lịch học & tin nhắn gia đình 24/7")
+                      .setSmallIcon(R.mipmap.ic_launcher)
+                      .setContentIntent(pi)
+                      .setOngoing(true)
+                      .setPriority(NotificationCompat.PRIORITY_MIN)
+                      .build();
+              }
+
+              private void pollFirestoreAndCheckAlerts() {
+                  try {
+                      URL url = new URL(FIRESTORE_URL);
+                      HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                      conn.setRequestMethod("GET");
+                      conn.setConnectTimeout(10000);
+                      conn.setReadTimeout(10000);
+
+                      if (conn.getResponseCode() != 200) return;
+
+                      BufferedReader reader = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+                      StringBuilder sb = new StringBuilder();
+                      String line;
+                      while ((line = reader.readLine()) != null) sb.append(line);
+                      reader.close();
+
+                      JSONObject root = new JSONObject(sb.toString());
+                      JSONObject fields = root.optJSONObject("fields");
+                      if (fields == null) return;
+
+                      SharedPreferences prefs = getSharedPreferences("H3K_PREFS", MODE_PRIVATE);
+                      String currentRole = prefs.getString("current_role", "Cha");
+                      boolean notifySchedule = prefs.getBoolean("notify_schedule", true);
+                      boolean notifyChat = prefs.getBoolean("notify_chat", true);
+                      boolean voiceEnabled = prefs.getBoolean("voice_enabled", true);
+
+                      // 1. Kiểm tra tin nhắn mới từ Firestore (kể cả khi ứng dụng đã đóng)
+                      if (notifyChat && fields.has("messages")) {
+                          JSONArray msgValues = fields.getJSONObject("messages").getJSONObject("arrayValue").optJSONArray("values");
+                          if (msgValues != null && msgValues.length() > 0) {
+                              JSONObject latestMap = msgValues.getJSONObject(msgValues.length() - 1).getJSONObject("mapValue").getJSONObject("fields");
+                              long msgId = Long.parseLong(latestMap.getJSONObject("id").optString("integerValue",
+                                           latestMap.getJSONObject("id").optString("doubleValue", "0")).split("\\.")[0]);
+                              String sender = latestMap.getJSONObject("sender").optString("stringValue", "");
+                              String text = latestMap.getJSONObject("text").optString("stringValue", "");
+
+                              long lastSeenId = prefs.getLong("bg_last_msg_id", 0);
+                              if (lastSeenId == 0) {
+                                  prefs.edit().putLong("bg_last_msg_id", msgId).apply();
+                              } else if (msgId > lastSeenId) {
+                                  prefs.edit().putLong("bg_last_msg_id", msgId).apply();
+                                  if (!sender.equals(currentRole) && !text.isEmpty()) {
+                                      String senderName = mapSenderName(sender);
+                                      String title = "Tin nhắn từ " + senderName;
+                                      String speech = "Tin nhắn gia đình từ " + senderName + ": " + text;
+                                      pushHighPriorityNotification((int)(msgId % 100000), title, text);
+                                      if (voiceEnabled) {
+                                          H3kVoiceHelper.speakMaxVolume(this, speech);
+                                      }
+                                  }
+                              }
+                          }
+                      }
+
+                      // 2. Kiểm tra lịch học mới nhất trên Firestore (dù máy này chưa mở app sau khi máy kia sửa lịch)
+                      if (notifySchedule && fields.has("schedules")) {
+                          JSONArray schValues = fields.getJSONObject("schedules").getJSONObject("arrayValue").optJSONArray("values");
+                          if (schValues != null) {
+                              Calendar cal = Calendar.getInstance();
+                              int dow = cal.get(Calendar.DAY_OF_WEEK);
+                              String todayCode = (dow == Calendar.SUNDAY) ? "CN" : String.valueOf(dow);
+                              int nowTotalMins = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE);
+                              String todayStr = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date());
+
+                              for (int i = 0; i < schValues.length(); i++) {
+                                  JSONObject sFields = schValues.getJSONObject(i).getJSONObject("mapValue").getJSONObject("fields");
+                                  boolean notify = sFields.has("notify") && sFields.getJSONObject("notify").optBoolean("booleanValue", false);
+                                  if (!notify) continue;
+
+                                  String start = sFields.has("start") ? sFields.getJSONObject("start").optString("stringValue", "") : "";
+                                  if (!start.contains(":")) continue;
+
+                                  JSONArray daysArr = sFields.getJSONObject("days").getJSONObject("arrayValue").optJSONArray("values");
+                                  boolean matchToday = false;
+                                  if (daysArr != null) {
+                                      for (int d = 0; d < daysArr.length(); d++) {
+                                          if (todayCode.equals(daysArr.getJSONObject(d).optString("stringValue", ""))) {
+                                              matchToday = true;
+                                              break;
+                                          }
+                                      }
+                                  }
+                                  if (!matchToday) continue;
+
+                                  int minsBefore = 15;
+                                  if (sFields.has("notifyMins")) {
+                                      String mStr = sFields.getJSONObject("notifyMins").optString("integerValue",
+                                                    sFields.getJSONObject("notifyMins").optString("doubleValue", "15")).split("\\.")[0];
+                                      minsBefore = Integer.parseInt(mStr);
+                                  }
+
+                                  String[] parts = start.split(":");
+                                  int alarmMins = Integer.parseInt(parts[0]) * 60 + Integer.parseInt(parts[1]) - minsBefore;
+                                  if (alarmMins < 0) alarmMins += 1440;
+
+                                  if (nowTotalMins == alarmMins) {
+                                      String schId = sFields.has("id") ? sFields.getJSONObject("id").optString("integerValue",
+                                                     sFields.getJSONObject("id").optString("doubleValue", String.valueOf(i))).split("\\.")[0] : String.valueOf(i);
+                                      String alarmKey = "fired_" + todayStr + "_" + schId + "_" + alarmMins;
+                                      if (!prefs.getBoolean(alarmKey, false)) {
+                                          prefs.edit().putBoolean(alarmKey, true).apply();
+
+                                          String student = sFields.has("student") ? sFields.getJSONObject("student").optString("stringValue", "con") : "con";
+                                          String subject = sFields.has("subject") ? sFields.getJSONObject("subject").optString("stringValue", "") : "";
+                                          String note = sFields.has("note") ? sFields.getJSONObject("note").optString("stringValue", "") : "";
+
+                                          String timeText = (minsBefore > 0) ? ("Còn " + minsBefore + " phút nữa đến giờ học") : "Đã đến giờ học";
+                                          String title = "Nhắc lịch học của " + student + ": " + subject;
+                                          String body = timeText + " lúc " + start + (note.isEmpty() ? "" : ". Lưu ý: " + note);
+                                          String speech = "Nhắc lịch học của " + student + ". " + body;
+
+                                          pushHighPriorityNotification(20000 + i, title, body);
+                                          if (voiceEnabled) {
+                                              H3kVoiceHelper.speakMaxVolume(this, speech);
+                                          }
+                                      }
+                                  }
+                              }
+                          }
+                      }
+                  } catch (Exception ignored) {}
+              }
+
+              private String mapSenderName(String code) {
+                  if ("Bố".equals(code) || "Cha".equals(code)) return "Cha Kiệt";
+                  if ("Mẹ".equals(code)) return "Mẹ Hằng";
+                  if ("Khoa".equals(code)) return "Anh Khoa";
+                  if ("Khang".equals(code)) return "Bé Khang";
+                  return code;
+              }
+
+              private void pushHighPriorityNotification(int id, String title, String body) {
+                  NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                  if (nm == null) return;
+                  Intent openIntent = new Intent(this, MainActivity.class);
+                  PendingIntent pi = PendingIntent.getActivity(this, id, openIntent, PendingIntent.FLAG_IMMUTABLE);
+
+                  Notification notif = new NotificationCompat.Builder(this, ALERT_CHANNEL_ID)
+                      .setContentTitle(title)
+                      .setContentText(body)
+                      .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+                      .setSmallIcon(R.mipmap.ic_launcher)
+                      .setPriority(NotificationCompat.PRIORITY_MAX)
+                      .setCategory(NotificationCompat.CATEGORY_ALARM)
+                      .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                      .setAutoCancel(true)
+                      .setContentIntent(pi)
+                      .build();
+                  nm.notify(id, notif);
+              }
+          }
+          EOF
+
+          # 3C. H3kBootReceiver.java: Tự động khởi động lại đồng bộ nền khi bật máy
+          cat << 'EOF' > "$JAVA_DIR/H3kBootReceiver.java"
+          package com.familyh3k.app;
+
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.os.Build;
+
+          public class H3kBootReceiver extends BroadcastReceiver {
+              @Override
+              public void onReceive(Context context, Intent intent) {
+                  Intent serviceIntent = new Intent(context, H3kSyncService.class);
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      context.startForegroundService(serviceIntent);
+                  } else {
+                      context.startService(serviceIntent);
+                  }
+              }
+          }
+          EOF
+
+          # 3D. H3kNotificationSpeakerService.java: Đọc thông báo màn hình khóa
+          cat << 'EOF' > "$JAVA_DIR/H3kNotificationSpeakerService.java"
+          package com.familyh3k.app;
+
+          import android.app.Notification;
+          import android.content.SharedPreferences;
+          import android.os.Bundle;
+          import android.service.notification.NotificationListenerService;
+          import android.service.notification.StatusBarNotification;
+
+          public class H3kNotificationSpeakerService extends NotificationListenerService {
+              @Override
+              public void onNotificationPosted(StatusBarNotification sbn) {
+                  if (sbn == null || !"com.familyh3k.app".equals(sbn.getPackageName())) return;
+                  if (sbn.getId() == 1001) return; // Bỏ qua thanh trạng thái chạy nền
+
+                  SharedPreferences prefs = getSharedPreferences("H3K_PREFS", MODE_PRIVATE);
+                  if (!prefs.getBoolean("voice_enabled", true)) return;
+
+                  Notification notif = sbn.getNotification();
+                  if (notif == null || notif.extras == null) return;
+                  Bundle extras = notif.extras;
+                  String title = extras.getString(Notification.EXTRA_TITLE, "");
+                  CharSequence textSeq = extras.getCharSequence(Notification.EXTRA_BIG_TEXT);
+                  if (textSeq == null) textSeq = extras.getCharSequence(Notification.EXTRA_TEXT);
+                  String body = textSeq != null ? textSeq.toString() : "";
+
+                  String fullSpeech = (title + ". " + body).trim();
+                  if (fullSpeech.length() > 3) {
+                      H3kVoiceHelper.speakMaxVolume(this, fullSpeech);
+                  }
+              }
+          }
+          EOF
+
+          # 3E. H3kSystemBridgePlugin.java: Cầu nối giữa Web và Android Native
+          cat << 'EOF' > "$JAVA_DIR/H3kSystemBridgePlugin.java"
+          package com.familyh3k.app;
 
           import android.content.ComponentName;
           import android.content.Context;
@@ -212,63 +484,52 @@ jobs:
           public class H3kSystemBridgePlugin extends Plugin {
 
               @PluginMethod
-              public void syncVoiceSetting(PluginCall call) {
-                  boolean enabled = call.getBoolean("voiceEnabled", true);
-                  SharedPreferences prefs = getContext().getSharedPreferences("H3K_PREFS", Context.MODE_PRIVATE);
-                  prefs.edit().putBoolean("voice_enabled", enabled).apply();
-                  call.resolve();
-              }
-
-              @PluginMethod
               public void getSystemStatus(PluginCall call) {
                   Context ctx = getContext();
-                  boolean isIgnoringBattery = true;
+                  boolean isBatteryUnrestricted = false;
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                       PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
                       if (pm != null) {
-                          isIgnoringBattery = pm.isIgnoringBatteryOptimizations(ctx.getPackageName());
+                          isBatteryUnrestricted = pm.isIgnoringBatteryOptimizations(ctx.getPackageName());
                       }
+                  } else {
+                      isBatteryUnrestricted = true;
                   }
 
-                  boolean isNotifListenerEnabled = false;
-                  String flat = Settings.Secure.getString(ctx.getContentResolver(), "enabled_notification_listeners");
+                  boolean isListenerEnabled = false;
+                  String pkgName = ctx.getPackageName();
+                  final String flat = Settings.Secure.getString(ctx.getContentResolver(), "enabled_notification_listeners");
                   if (!TextUtils.isEmpty(flat)) {
-                      String[] names = flat.split(":");
+                      final String[] names = flat.split(":");
                       for (String name : names) {
-                          ComponentName cn = ComponentName.unflattenFromString(name);
-                          if (cn != null && TextUtils.equals(ctx.getPackageName(), cn.getPackageName())) {
-                              isNotifListenerEnabled = true;
+                          final ComponentName cn = ComponentName.unflattenFromString(name);
+                          if (cn != null && TextUtils.equals(pkgName, cn.getPackageName())) {
+                              isListenerEnabled = true;
                               break;
                           }
                       }
                   }
 
                   JSObject ret = new JSObject();
-                  ret.put("batteryUnrestricted", isIgnoringBattery);
-                  ret.put("notifListenerEnabled", isNotifListenerEnabled);
+                  ret.put("batteryUnrestricted", isBatteryUnrestricted);
+                  ret.put("notifListenerEnabled", isListenerEnabled);
                   call.resolve(ret);
               }
 
               @PluginMethod
               public void requestBatteryUnrestricted(PluginCall call) {
                   Context ctx = getContext();
-                  try {
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                      try {
                           Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
                           intent.setData(Uri.parse("package:" + ctx.getPackageName()));
                           intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                           ctx.startActivity(intent);
-                          call.resolve();
-                          return;
-                      }
-                  } catch (Exception e) {
-                      try {
+                      } catch (Exception e) {
                           Intent fallback = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
                           fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                           ctx.startActivity(fallback);
-                          call.resolve();
-                          return;
-                      } catch (Exception ignored) {}
+                      }
                   }
                   call.resolve();
               }
@@ -276,20 +537,50 @@ jobs:
               @PluginMethod
               public void openNotificationListenerSettings(PluginCall call) {
                   Context ctx = getContext();
-                  try {
-                      Intent intent = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
-                      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                      ctx.startActivity(intent);
-                  } catch (Exception ignored) {}
+                  Intent intent = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
+                  intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                  ctx.startActivity(intent);
+                  call.resolve();
+              }
+
+              @PluginMethod
+              public void syncDeviceConfig(PluginCall call) {
+                  SharedPreferences prefs = getContext().getSharedPreferences("H3K_PREFS", Context.MODE_PRIVATE);
+                  SharedPreferences.Editor editor = prefs.edit();
+                  if (call.hasOption("role")) editor.putString("current_role", call.getString("role", "Cha"));
+                  if (call.hasOption("notifySchedule")) editor.putBoolean("notify_schedule", call.getBoolean("notifySchedule", true));
+                  if (call.hasOption("notifyChat")) editor.putBoolean("notify_chat", call.getBoolean("notifyChat", true));
+                  if (call.hasOption("voiceEnabled")) editor.putBoolean("voice_enabled", call.getBoolean("voiceEnabled", true));
+                  if (call.hasOption("lastMsgId")) {
+                      long id = Long.parseLong(String.valueOf(call.getData().get("lastMsgId")));
+                      editor.putLong("bg_last_msg_id", id);
+                  }
+                  editor.apply();
+
+                  Intent serviceIntent = new Intent(getContext(), H3kSyncService.class);
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      getContext().startForegroundService(serviceIntent);
+                  } else {
+                      getContext().startService(serviceIntent);
+                  }
+                  call.resolve();
+              }
+
+              @PluginMethod
+              public void speakMax(PluginCall call) {
+                  String text = call.getString("text", "");
+                  H3kVoiceHelper.speakMaxVolume(getContext(), text);
                   call.resolve();
               }
           }
           EOF
 
-          # 3. Đăng ký Plugin H3kSystemBridge vào MainActivity.java
-          cat << 'EOF' > android/app/src/main/java/com/family/h3k/MainActivity.java
-          package com.family.h3k;
+          # 3F. Cập nhật MainActivity.java để đăng ký plugin và khởi động dịch vụ đồng bộ nền ngay khi mở app
+          cat << 'EOF' > "$JAVA_DIR/MainActivity.java"
+          package com.familyh3k.app;
 
+          import android.content.Intent;
+          import android.os.Build;
           import android.os.Bundle;
           import com.getcapacitor.BridgeActivity;
 
@@ -298,56 +589,18 @@ jobs:
               public void onCreate(Bundle savedInstanceState) {
                   registerPlugin(H3kSystemBridgePlugin.class);
                   super.onCreate(savedInstanceState);
+
+                  Intent serviceIntent = new Intent(this, H3kSyncService.class);
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      startForegroundService(serviceIntent);
+                  } else {
+                      startService(serviceIntent);
+                  }
               }
           }
           EOF
 
-          # 4. Cập nhật AndroidManifest.xml (thêm quyền Pin & queries cho bộ đọc TTS Android 11+)
-          python3 - << 'EOF'
-          manifest_path = "android/app/src/main/AndroidManifest.xml"
-          with open(manifest_path, "r", encoding="utf-8") as f:
-              xml = f.read()
-
-          perms = """
-              <uses-permission android:name="android.permission.INTERNET" />
-              <uses-permission android:name="android.permission.WAKE_LOCK" />
-              <uses-permission android:name="android.permission.VIBRATE" />
-              <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-              <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
-              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-              <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
-              <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
-              <queries>
-                  <intent>
-                      <action android:name="android.intent.action.TTS_SERVICE" />
-                  </intent>
-                  <package android:name="com.google.android.tts" />
-              </queries>
-          """
-          if "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" not in xml:
-              xml = xml.replace("<application", perms + "\n    <application", 1)
-
-          service_decl = """
-              <service
-                  android:name="com.family.h3k.H3kNotificationReaderService"
-                  android:label="Bộ đọc giọng nói Family H3K"
-                  android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
-                  android:exported="true">
-                  <intent-filter>
-                      <action android:name="android.service.notification.NotificationListenerService" />
-                  </intent-filter>
-              </service>
-          """
-          if "H3kNotificationReaderService" not in xml:
-              xml = xml.replace("</application>", service_decl + "\n    </application>", 1)
-
-          with open(manifest_path, "w", encoding="utf-8") as f:
-              f.write(xml)
-          EOF
-
-      - name: Sync Web Assets to Android
-        run: npx cap sync android
+          npx cap sync android
 
       - name: Build Debug APK
         run: |
@@ -358,5 +611,5 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Family-H3K-APK
+          name: Family-H3K-Android-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
