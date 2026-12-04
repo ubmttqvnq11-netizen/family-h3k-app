@@ -34,67 +34,76 @@ jobs:
           npx cap init "Family H3K" "com.family.h3k" --web-dir=www
           npx cap add android
 
-      - name: Configure Firebase, Native Services & AndroidManifest
+      - name: Configure Native Notification Reader Service
         run: |
           mkdir -p android/app/src/main/java/com/family/h3k
           if [ -f "google-services.json" ]; then
             cp google-services.json android/app/google-services.json
           fi
 
-          # 1. Tạo tệp H3kSpeechService.java (Dịch vụ chạy nổi đọc giọng nói nền)
-          cat << 'EOF' > android/app/src/main/java/com/family/h3k/H3kSpeechService.java
+          # Dịch vụ lắng nghe thông báo của chính Family H3K và tự động đọc to tiếng Việt
+          cat << 'EOF' > android/app/src/main/java/com/family/h3k/H3kNotificationReaderService.java
           package com.family.h3k;
 
           import android.app.Notification;
-          import android.app.NotificationChannel;
-          import android.app.NotificationManager;
-          import android.app.Service;
           import android.content.Context;
-          import android.content.Intent;
           import android.media.AudioAttributes;
           import android.media.AudioManager;
-          import android.os.Build;
           import android.os.Bundle;
-          import android.os.IBinder;
           import android.os.PowerManager;
+          import android.service.notification.NotificationListenerService;
+          import android.service.notification.StatusBarNotification;
           import android.speech.tts.TextToSpeech;
           import android.speech.tts.UtteranceProgressListener;
-          import androidx.core.app.NotificationCompat;
           import java.util.Locale;
 
-          public class H3kSpeechService extends Service {
+          public class H3kNotificationReaderService extends NotificationListenerService {
               private TextToSpeech ttsEngine;
-              private PowerManager.WakeLock wakeLock;
-              private static final String CHANNEL_ID = "h3k_foreground_tts";
+              private String lastSpokenKey = "";
+              private long lastSpokenTime = 0;
 
               @Override
-              public int onStartCommand(Intent intent, int flags, int startId) {
-                  createNotificationChannel();
-                  Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
-                      .setContentTitle("Family H3K đang đọc nhắc nhở")
-                      .setContentText("Đang phát thông báo bằng giọng nói...")
-                      .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-                      .setPriority(NotificationCompat.PRIORITY_LOW)
-                      .build();
+              public void onNotificationPosted(StatusBarNotification sbn) {
+                  if (sbn == null) return;
+                  // Chỉ đọc thông báo của chính ứng dụng Family H3K
+                  if (!"com.family.h3k".equals(sbn.getPackageName())) return;
 
-                  startForeground(9991, notification);
+                  Notification notif = sbn.getNotification();
+                  if (notif == null || notif.extras == null) return;
 
-                  String textToRead = (intent != null) ? intent.getStringExtra("speechText") : "";
-                  if (textToRead == null || textToRead.trim().isEmpty()) {
-                      stopSelfAndRelease();
-                      return START_NOT_STICKY;
+                  CharSequence titleCs = notif.extras.getCharSequence(Notification.EXTRA_TITLE);
+                  CharSequence textCs = notif.extras.getCharSequence(Notification.EXTRA_TEXT);
+                  CharSequence bigTextCs = notif.extras.getCharSequence(Notification.EXTRA_BIG_TEXT);
+
+                  String title = titleCs != null ? titleCs.toString() : "";
+                  String body = bigTextCs != null ? bigTextCs.toString() : (textCs != null ? textCs.toString() : "");
+                  String rawSpeech = (title + ". " + body).trim();
+
+                  if (rawSpeech.isEmpty() || rawSpeech.equals(".")) return;
+
+                  // Chống đọc lặp cùng 1 thông báo trong vòng 10 giây
+                  long now = System.currentTimeMillis();
+                  if (rawSpeech.equals(lastSpokenKey) && (now - lastSpokenTime < 10000)) {
+                      return;
                   }
+                  lastSpokenKey = rawSpeech;
+                  lastSpokenTime = now;
 
+                  final String cleanSpeech = rawSpeech
+                      .replaceAll("[^\\p{L}\\p{N}\\p{P}\\p{Z}]", " ")
+                      .replaceAll("\\s+", " ")
+                      .trim();
+
+                  speakText(cleanSpeech);
+              }
+
+              private void speakText(final String textToRead) {
                   PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-                  @SuppressWarnings("deprecation")
-                  PowerManager.WakeLock wl = pm.newWakeLock(
-                      PowerManager.SCREEN_DIM_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP | PowerManager.ON_AFTER_RELEASE,
-                      "FamilyH3K:ForegroundTTS"
+                  final PowerManager.WakeLock wakeLock = pm.newWakeLock(
+                      PowerManager.PARTIAL_WAKE_LOCK, "FamilyH3K:ReaderWakeLock"
                   );
-                  wakeLock = wl;
                   wakeLock.acquire(20000L);
 
-                  // Đảm bảo âm lượng kênh Báo thức không bị tắt tiếng
                   try {
                       AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
                       if (am != null) {
@@ -106,10 +115,9 @@ jobs:
                       }
                   } catch (Exception ignored) {}
 
-                  final String cleanSpeech = textToRead
-                      .replaceAll("[^\\p{L}\\p{N}\\p{P}\\p{Z}]", " ")
-                      .replaceAll("\\s+", " ")
-                      .trim();
+                  if (ttsEngine != null) {
+                      try { ttsEngine.shutdown(); } catch (Exception ignored) {}
+                  }
 
                   ttsEngine = new TextToSpeech(getApplicationContext(), status -> {
                       if (status == TextToSpeech.SUCCESS) {
@@ -124,231 +132,34 @@ jobs:
 
                           ttsEngine.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                               @Override public void onStart(String utteranceId) {}
-                              @Override public void onDone(String utteranceId) { stopSelfAndRelease(); }
-                              @Override public void onError(String utteranceId) { stopSelfAndRelease(); }
+                              @Override public void onDone(String utteranceId) {
+                                  if (wakeLock.isHeld()) wakeLock.release();
+                              }
+                              @Override public void onError(String utteranceId) {
+                                  if (wakeLock.isHeld()) wakeLock.release();
+                              }
                           });
 
                           Bundle params = new Bundle();
-                          params.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, "H3K_FG_SPEAK");
-                          ttsEngine.speak(cleanSpeech, TextToSpeech.QUEUE_FLUSH, params, "H3K_FG_SPEAK");
+                          params.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, "H3K_NOTIF_READ");
+                          ttsEngine.speak(textToRead, TextToSpeech.QUEUE_FLUSH, params, "H3K_NOTIF_READ");
                       } else {
-                          stopSelfAndRelease();
+                          if (wakeLock.isHeld()) wakeLock.release();
                       }
                   });
-
-                  return START_NOT_STICKY;
-              }
-
-              private void stopSelfAndRelease() {
-                  try {
-                      if (ttsEngine != null) {
-                          ttsEngine.stop();
-                          ttsEngine.shutdown();
-                      }
-                  } catch (Exception ignored) {}
-                  try {
-                      if (wakeLock != null && wakeLock.isHeld()) {
-                          wakeLock.release();
-                      }
-                  } catch (Exception ignored) {}
-                  stopForeground(true);
-                  stopSelf();
-              }
-
-              private void createNotificationChannel() {
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                      NotificationChannel serviceChannel = new NotificationChannel(
-                          CHANNEL_ID,
-                          "Dịch vụ đọc giọng nói nền H3K",
-                          NotificationManager.IMPORTANCE_LOW
-                      );
-                      NotificationManager manager = getSystemService(NotificationManager.class);
-                      if (manager != null) manager.createNotificationChannel(serviceChannel);
-                  }
               }
 
               @Override
-              public IBinder onBind(Intent intent) { return null; }
-          }
-          EOF
-
-          # 2. Tạo tệp H3kVoiceReceiver.java (Bóc tách mọi định dạng dữ liệu của Capacitor v6)
-          cat << 'EOF' > android/app/src/main/java/com/family/h3k/H3kVoiceReceiver.java
-          package com.family.h3k;
-
-          import android.content.BroadcastReceiver;
-          import android.content.Context;
-          import android.content.Intent;
-          import android.os.Build;
-          import android.os.Bundle;
-          import android.os.PersistableBundle;
-          import org.json.JSONObject;
-
-          public class H3kVoiceReceiver extends BroadcastReceiver {
-              private String extractFromBundle(Bundle bundle) {
-                  if (bundle == null) return "";
-                  String title = bundle.getString("title", "");
-                  String body = bundle.getString("body", "");
-                  String speechText = bundle.getString("speechText", "");
-
-                  if (speechText != null && !speechText.trim().isEmpty()) return speechText;
-
-                  for (String key : bundle.keySet()) {
-                      Object val = bundle.get(key);
-                      if (val instanceof String) {
-                          String str = ((String) val).trim();
-                          if (str.startsWith("{")) {
-                              try {
-                                  JSONObject json = new JSONObject(str);
-                                  if (title.isEmpty()) title = json.optString("title", "");
-                                  if (body.isEmpty()) body = json.optString("body", "");
-                                  JSONObject extraObj = json.optJSONObject("extra");
-                                  if (extraObj != null && extraObj.has("speechText")) {
-                                      String sp = extraObj.optString("speechText", "");
-                                      if (!sp.isEmpty()) return sp;
-                                  }
-                              } catch (Exception ignored) {}
-                          }
-                      } else if (val instanceof Bundle) {
-                          String nested = extractFromBundle((Bundle) val);
-                          if (!nested.isEmpty()) return nested;
-                      } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && val instanceof PersistableBundle) {
-                          PersistableBundle pb = (PersistableBundle) val;
-                          if (pb.containsKey("speechText")) return pb.getString("speechText", "");
-                      }
+              public void onDestroy() {
+                  if (ttsEngine != null) {
+                      try { ttsEngine.shutdown(); } catch (Exception ignored) {}
                   }
-
-                  if (title.isEmpty() && bundle.get("android.title") != null) {
-                      title = String.valueOf(bundle.get("android.title"));
-                  }
-                  if (body.isEmpty() && bundle.get("android.text") != null) {
-                      body = String.valueOf(bundle.get("android.text"));
-                  }
-
-                  return (title + ". " + body).trim();
-              }
-
-              @Override
-              public void onReceive(Context context, Intent intent) {
-                  if (intent == null) return;
-                  String rawText = extractFromBundle(intent.getExtras());
-
-                  if (rawText.isEmpty() || rawText.equals(".")) {
-                      rawText = "Bạn có thông báo nhắc lịch mới từ Family H3K.";
-                  }
-
-                  Intent serviceIntent = new Intent(context, H3kSpeechService.class);
-                  serviceIntent.putExtra("speechText", rawText);
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                      context.startForegroundService(serviceIntent);
-                  } else {
-                      context.startService(serviceIntent);
-                  }
+                  super.onDestroy();
               }
           }
           EOF
 
-          # 3. Tạo tệp H3KMessagingService.java
-          cat << 'EOF' > android/app/src/main/java/com/family/h3k/H3KMessagingService.java
-          package com.family.h3k;
-
-          import android.app.NotificationChannel;
-          import android.app.NotificationManager;
-          import android.app.PendingIntent;
-          import android.content.Context;
-          import android.content.Intent;
-          import android.os.Build;
-          import androidx.core.app.NotificationCompat;
-          import com.google.firebase.messaging.FirebaseMessagingService;
-          import com.google.firebase.messaging.RemoteMessage;
-
-          public class H3KMessagingService extends FirebaseMessagingService {
-              @Override
-              public void onMessageReceived(RemoteMessage remoteMessage) {
-                  String title = "Family H3K";
-                  String body = "";
-                  String speechText = "";
-
-                  if (remoteMessage.getData().size() > 0) {
-                      if (remoteMessage.getData().containsKey("title")) title = remoteMessage.getData().get("title");
-                      if (remoteMessage.getData().containsKey("body")) body = remoteMessage.getData().get("body");
-                      if (remoteMessage.getData().containsKey("speechText")) speechText = remoteMessage.getData().get("speechText");
-                  }
-                  if (remoteMessage.getNotification() != null) {
-                      if (remoteMessage.getNotification().getTitle() != null) title = remoteMessage.getNotification().getTitle();
-                      if (remoteMessage.getNotification().getBody() != null) body = remoteMessage.getNotification().getBody();
-                  }
-                  if (speechText == null || speechText.trim().isEmpty()) {
-                      speechText = title + ". " + body;
-                  }
-
-                  showLockScreenNotification(title, body);
-
-                  Intent serviceIntent = new Intent(this, H3kSpeechService.class);
-                  serviceIntent.putExtra("speechText", speechText);
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                      startForegroundService(serviceIntent);
-                  } else {
-                      startService(serviceIntent);
-                  }
-              }
-
-              private void showLockScreenNotification(String title, String body) {
-                  String channelId = "h3k_voice_channel";
-                  NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                      NotificationChannel channel = new NotificationChannel(
-                          channelId, "Thông báo giọng nói Family H3K", NotificationManager.IMPORTANCE_HIGH
-                      );
-                      channel.setLockscreenVisibility(NotificationCompat.VISIBILITY_PUBLIC);
-                      channel.enableVibration(true);
-                      manager.createNotificationChannel(channel);
-                  }
-
-                  Intent intent = new Intent(this, MainActivity.class);
-                  intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                  PendingIntent pendingIntent = PendingIntent.getActivity(
-                      this, 0, intent, PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_IMMUTABLE
-                  );
-
-                  NotificationCompat.Builder builder = new NotificationCompat.Builder(this, channelId)
-                      .setSmallIcon(android.R.drawable.ic_dialog_info)
-                      .setContentTitle(title)
-                      .setContentText(body)
-                      .setPriority(NotificationCompat.PRIORITY_MAX)
-                      .setCategory(NotificationCompat.CATEGORY_ALARM)
-                      .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-                      .setAutoCancel(true)
-                      .setContentIntent(pendingIntent);
-
-                  manager.notify((int) System.currentTimeMillis(), builder.build());
-              }
-          }
-          EOF
-
-          # 4. Cấu hình Gradle và AndroidManifest.xml (exported="true" để AlarmManager gọi được Receiver)
           python3 - << 'EOF'
-          import os
-
-          root_gradle = "android/build.gradle"
-          with open(root_gradle, "r", encoding="utf-8") as f:
-              rg = f.read()
-          if "com.google.gms:google-services" not in rg:
-              rg = rg.replace("dependencies {", "dependencies {\n        classpath 'com.google.gms:google-services:4.4.2'", 1)
-          with open(root_gradle, "w", encoding="utf-8") as f:
-              f.write(rg)
-
-          app_gradle = "android/app/build.gradle"
-          with open(app_gradle, "r", encoding="utf-8") as f:
-              ag = f.read()
-          if "firebase-messaging" not in ag:
-              ag = ag.replace("dependencies {", "dependencies {\n    implementation 'com.google.firebase:firebase-messaging:24.0.0'", 1)
-          if os.path.exists("android/app/google-services.json") and "com.google.gms.google-services" not in ag:
-              ag += "\napply plugin: 'com.google.gms.google-services'\n"
-          with open(app_gradle, "w", encoding="utf-8") as f:
-              f.write(ag)
-
           manifest_path = "android/app/src/main/AndroidManifest.xml"
           with open(manifest_path, "r", encoding="utf-8") as f:
               xml = f.read()
@@ -361,43 +172,24 @@ jobs:
               <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
               <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
               <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
           """
           if "android.permission.WAKE_LOCK" not in xml:
               xml = xml.replace("<application", perms + "\n    <application", 1)
 
-          components = """
-              <receiver
-                  android:name="com.family.h3k.H3kVoiceReceiver"
-                  android:enabled="true"
+          service_decl = """
+              <service
+                  android:name="com.family.h3k.H3kNotificationReaderService"
+                  android:label="Bộ đọc giọng nói Family H3K"
+                  android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
                   android:exported="true">
                   <intent-filter>
-                      <action android:name="com.capacitorjs.plugins.localnotifications.NOTIFICATION_RECEIVER" />
-                      <action android:name="android.intent.action.BOOT_COMPLETED" />
-                  </intent-filter>
-              </receiver>
-
-              <service
-                  android:name="com.family.h3k.H3kSpeechService"
-                  android:exported="false"
-                  android:foregroundServiceType="mediaPlayback" />
-
-              <service
-                  android:name="com.family.h3k.H3KMessagingService"
-                  android:exported="false">
-                  <intent-filter>
-                      <action android:name="com.google.firebase.MESSAGING_EVENT" />
+                      <action android:name="android.service.notification.NotificationListenerService" />
                   </intent-filter>
               </service>
-
-              <meta-data
-                  android:name="com.google.firebase.messaging.default_notification_channel_id"
-                  android:value="h3k_voice_channel" />
           """
-          if "H3kSpeechService" not in xml:
-              xml = xml.replace("</application>", components + "\n    </application>", 1)
+          if "H3kNotificationReaderService" not in xml:
+              xml = xml.replace("</application>", service_decl + "\n    </application>", 1)
 
           with open(manifest_path, "w", encoding="utf-8") as f:
               f.write(xml)
