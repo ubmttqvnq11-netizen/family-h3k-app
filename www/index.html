@@ -1075,6 +1075,8 @@
     let isFirstSnapshot = true;
     let lastKnownMsgId = Number(localStorage.getItem("h3k_last_msg_id") || 0);
     let scheduledAlarmCount = 0;
+    let lastSchedulesHash = "";
+    let isSyncingAlarms = false;
 
     // ==================== TIỆN ÍCH TIỀN TỆ ====================
     window.handleMoneyInput = function(inputEl, wordsElId) {
@@ -1134,7 +1136,6 @@
     }
 
     // ==================== KẾT NỐI FIRESTORE & ĐỒNG BỘ NỀN ====================
-    let lastSchedulesHash = "";
     function processRemoteData(data) {
       if (!data) return;
       if (Array.isArray(data.schedules)) {
@@ -1146,7 +1147,7 @@
       appState = { ...appState, ...data, messages: Array.isArray(data.messages) ? data.messages : [] };
       handleIncomingFamilyMessages(appState.messages);
 
-      // Chỉ đặt lại báo thức khi danh sách lịch học có sự thay đổi
+      // Chỉ đồng bộ lại báo thức khi dữ liệu lịch học có thay đổi thực sự
       const currentHash = JSON.stringify(appState.schedules || []);
       if (currentHash !== lastSchedulesHash) {
         lastSchedulesHash = currentHash;
@@ -1183,10 +1184,6 @@
           const snap = await getDoc(DATA_DOC_REF);
           if (snap.exists()) processRemoteData(snap.data());
         } catch (e) {}
-        // Nếu có thông báo vừa kêu lúc khóa máy, tự động đọc lại ngay khi mở sáng màn hình
-        if (lastSpokenMessage && (Date.now() - Number(localStorage.getItem("h3k_last_spoken_ts") || 0) < 120000)) {
-          speakVietnameseText(lastSpokenMessage);
-        }
       }
     });
 
@@ -1226,7 +1223,8 @@
 
     async function saveState() {
       renderAll();
-      syncNativeScheduleAlarms();
+      lastSchedulesHash = JSON.stringify(appState.schedules || []);
+      await syncNativeScheduleAlarms();
       try {
         await setDoc(DATA_DOC_REF, appState);
       } catch (e) {
@@ -1256,7 +1254,12 @@
       if (LocalNotifications) {
         LocalNotifications.addListener('localNotificationReceived', (notif) => {
           const speech = (notif.extra && notif.extra.speechText) || `${notif.title}. ${notif.body}`;
-          triggerLoudAlarmAndSpeech(speech);
+          lastSpokenMessage = speech;
+          const banner = document.getElementById('speech-banner');
+          if (banner) {
+            document.getElementById('speech-banner-text').innerText = speech;
+            banner.classList.remove('hidden');
+          }
         });
         LocalNotifications.addListener('localNotificationActionPerformed', (action) => {
           const notif = action.notification || {};
@@ -1293,21 +1296,31 @@
 
     async function syncNativeScheduleAlarms() {
       const LocalNotifications = getLocalNotifPlugin();
-      if (!LocalNotifications) return;
+      if (!LocalNotifications || isSyncingAlarms) return;
 
+      isSyncingAlarms = true;
       try {
         await ensureAndroidChannel();
         const perm = await LocalNotifications.checkPermissions();
         if (perm.display !== 'granted') return;
 
-        // Hủy toàn bộ lịch cũ trước khi nạp lại
+        // 1. Hủy toàn bộ danh sách lịch cũ đang chờ
         const pending = await LocalNotifications.getPending();
         if (pending && pending.notifications && pending.notifications.length > 0) {
           await LocalNotifications.cancel({ notifications: pending.notifications });
         }
 
+        // 2. Dọn sạch thông báo đã hiển thị trên khay để tránh cache ID cũ
+        if (LocalNotifications.getDeliveredNotifications && LocalNotifications.removeDeliveredNotifications) {
+          const delivered = await LocalNotifications.getDeliveredNotifications();
+          if (delivered && delivered.notifications && delivered.notifications.length > 0) {
+            await LocalNotifications.removeDeliveredNotifications({ notifications: delivered.notifications });
+          }
+        }
+
         const notificationsToSchedule = [];
         const dayMap = { "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7, "CN": 1 };
+        const usedIds = new Set();
 
         (appState.schedules || []).forEach((sch, idx) => {
           if (!sch.notify || !sch.start) return;
@@ -1317,8 +1330,9 @@
 
           (sch.days || []).forEach(d => {
             const exactDate = computeNextLocalAlarmDate(String(d), sch.start, minsBefore);
-            // Tạo ID cố định duy nhất dựa trên số thứ tự lịch và thứ trong tuần (tránh trùng lặp)
             const fixedId = (idx + 1) * 100 + (dayMap[String(d)] || 9);
+            if (usedIds.has(fixedId)) return;
+            usedIds.add(fixedId);
 
             notificationsToSchedule.push({
               id: fixedId,
@@ -1341,11 +1355,16 @@
         updatePushModalUI();
       } catch (e) {
         console.warn("Lỗi đặt lịch:", e);
+      } finally {
+        isSyncingAlarms = false;
       }
     }
 
+    // Bộ kiểm tra dự phòng chỉ chạy khi đang mở trên trình duyệt Web (không phải APK Android)
     const triggeredAlarmsHistory = JSON.parse(localStorage.getItem("h3k_triggered_alarms") || "{}");
     setInterval(() => {
+      if (getLocalNotifPlugin()) return; // Trên APK Android đã có AlarmManager gốc đảm nhiệm, không bắn trùng lặp
+
       const now = new Date();
       const todayStr = getTodayISO();
       const todayCode = String(now.getDay() === 0 ? "CN" : now.getDay() + 1);
@@ -1361,7 +1380,7 @@
         let alarmTotalMins = hh * 60 + mm - minsBefore;
         if (alarmTotalMins < 0) alarmTotalMins += 1440;
 
-        if (nowTotalMins >= alarmTotalMins && nowTotalMins <= alarmTotalMins + 1) {
+        if (nowTotalMins === alarmTotalMins) {
           const cacheKey = `${todayStr}_${sch.id}_${alarmTotalMins}`;
           if (!triggeredAlarmsHistory[cacheKey]) {
             triggeredAlarmsHistory[cacheKey] = true;
@@ -1369,27 +1388,25 @@
 
             const timeText = minsBefore > 0 ? `Còn ${minsBefore} phút nữa đến giờ học` : `Đã đến giờ học`;
             const speechText = `Nhắc lịch học của ${sch.student || 'con'}. ${timeText} môn ${sch.subject}, lúc ${sch.start}. ${sch.note ? 'Lưu ý: ' + sch.note : ''}`;
-            fireImmediateDeviceNotification(`Nhắc lịch học của ${sch.student}: ${sch.subject}`, `${timeText} lúc ${sch.start}.${sch.note ? ' Lưu ý: ' + sch.note : ''}`, speechText);
-            syncNativeScheduleAlarms();
+            triggerLoudAlarmAndSpeech(speechText);
           }
         }
       });
-    }, 10000);
+    }, 15000);
 
-async function fireImmediateDeviceNotification(title, body, speechText) {
+    async function fireImmediateDeviceNotification(title, body, speechText) {
       const LocalNotifications = getLocalNotifPlugin();
-      // Nếu đang xem trên trình duyệt web (không phải APK) thì đọc bằng Web
       if (!LocalNotifications) {
         triggerLoudAlarmAndSpeech(speechText);
         return;
       }
 
-      // Nếu là APK Android: chỉ đặt thông báo hệ thống để H3kVoiceReceiver tự đọc ở màn hình khóa, tránh đọc trùng 2 lần
+      // Trên APK Android: chỉ đẩy 1 thông báo duy nhất để dịch vụ hệ thống đọc ở màn hình khóa
       try {
         await ensureAndroidChannel();
         await LocalNotifications.schedule({
           notifications: [{
-            id: Math.floor(Math.random() * 900000) + 100000,
+            id: 998877,
             title,
             body,
             channelId: 'h3k_urgent_channel',
@@ -1522,7 +1539,7 @@ async function fireImmediateDeviceNotification(title, body, speechText) {
       if (lastSpokenMessage) triggerLoudAlarmAndSpeech(lastSpokenMessage);
     };
 
-window.sendTestNotification = async function() {
+    window.sendTestNotification = async function() {
       await registerNativeNotifications(false);
       const testText = "Báo thức gia đình H3K. Hệ thống thông báo đẩy màn hình khóa đang hoạt động tốt.";
       await fireImmediateDeviceNotification("Kiểm tra màn hình khóa H3K", testText, testText);
@@ -1750,7 +1767,6 @@ window.sendTestNotification = async function() {
       }
       closeModal('modal-schedule');
       saveState();
-      registerNativeNotifications(false);
       showToast("Đã lưu lịch học & đặt báo thức chuẩn giờ! ⏰");
     };
 
