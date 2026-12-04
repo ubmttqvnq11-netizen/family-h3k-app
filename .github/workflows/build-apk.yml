@@ -34,22 +34,27 @@ jobs:
           npx cap init "Family H3K" "com.family.h3k" --web-dir=www
           npx cap add android
 
-      - name: Configure Native Notification Reader Service
+      - name: Configure Native Notification Reader, Battery & System Bridge
         run: |
           mkdir -p android/app/src/main/java/com/family/h3k
           if [ -f "google-services.json" ]; then
             cp google-services.json android/app/google-services.json
           fi
 
-          # Dịch vụ lắng nghe thông báo của chính Family H3K và tự động đọc to tiếng Việt
+          # 1. Dịch vụ đọc thông báo chạy ngầm độc lập (kể cả khi tắt app & khóa màn hình)
           cat << 'EOF' > android/app/src/main/java/com/family/h3k/H3kNotificationReaderService.java
           package com.family.h3k;
 
           import android.app.Notification;
+          import android.content.ComponentName;
           import android.content.Context;
+          import android.content.SharedPreferences;
           import android.media.AudioAttributes;
           import android.media.AudioManager;
+          import android.os.Build;
           import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.Looper;
           import android.os.PowerManager;
           import android.service.notification.NotificationListenerService;
           import android.service.notification.StatusBarNotification;
@@ -63,10 +68,29 @@ jobs:
               private long lastSpokenTime = 0;
 
               @Override
+              public void onListenerConnected() {
+                  super.onListenerConnected();
+              }
+
+              @Override
+              public void onListenerDisconnected() {
+                  super.onListenerDisconnected();
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                      try {
+                          requestRebind(new ComponentName(this, H3kNotificationReaderService.class));
+                      } catch (Exception ignored) {}
+                  }
+              }
+
+              @Override
               public void onNotificationPosted(StatusBarNotification sbn) {
                   if (sbn == null) return;
-                  // Chỉ đọc thông báo của chính ứng dụng Family H3K
                   if (!"com.family.h3k".equals(sbn.getPackageName())) return;
+
+                  // Kiểm tra cấu hình "Nghe giọng đọc khi có thông báo" trên thiết bị này
+                  SharedPreferences prefs = getSharedPreferences("H3K_PREFS", Context.MODE_PRIVATE);
+                  boolean voiceEnabled = prefs.getBoolean("voice_enabled", true);
+                  if (!voiceEnabled) return;
 
                   Notification notif = sbn.getNotification();
                   if (notif == null || notif.extras == null) return;
@@ -81,9 +105,8 @@ jobs:
 
                   if (rawSpeech.isEmpty() || rawSpeech.equals(".")) return;
 
-                  // Chống đọc lặp cùng 1 thông báo trong vòng 10 giây
                   long now = System.currentTimeMillis();
-                  if (rawSpeech.equals(lastSpokenKey) && (now - lastSpokenTime < 10000)) {
+                  if (rawSpeech.equals(lastSpokenKey) && (now - lastSpokenTime < 8000)) {
                       return;
                   }
                   lastSpokenKey = rawSpeech;
@@ -94,7 +117,8 @@ jobs:
                       .replaceAll("\\s+", " ")
                       .trim();
 
-                  speakText(cleanSpeech);
+                  // Đợi 700ms sau tiếng "ting" mặc định của thông báo rồi mới cất tiếng đọc
+                  new Handler(Looper.getMainLooper()).postDelayed(() -> speakText(cleanSpeech), 700);
               }
 
               private void speakText(final String textToRead) {
@@ -102,33 +126,38 @@ jobs:
                   final PowerManager.WakeLock wakeLock = pm.newWakeLock(
                       PowerManager.PARTIAL_WAKE_LOCK, "FamilyH3K:ReaderWakeLock"
                   );
-                  wakeLock.acquire(20000L);
+                  wakeLock.acquire(25000L);
 
                   try {
                       AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
                       if (am != null) {
-                          int maxVol = am.getStreamMaxVolume(AudioManager.STREAM_ALARM);
-                          int curVol = am.getStreamVolume(AudioManager.STREAM_ALARM);
-                          if (curVol < maxVol / 2) {
-                              am.setStreamVolume(AudioManager.STREAM_ALARM, (int) (maxVol * 0.85), 0);
+                          int maxAlarm = am.getStreamMaxVolume(AudioManager.STREAM_ALARM);
+                          int curAlarm = am.getStreamVolume(AudioManager.STREAM_ALARM);
+                          if (curAlarm < maxAlarm * 0.7) {
+                              am.setStreamVolume(AudioManager.STREAM_ALARM, (int) (maxAlarm * 0.9), 0);
                           }
                       }
                   } catch (Exception ignored) {}
 
                   if (ttsEngine != null) {
                       try { ttsEngine.shutdown(); } catch (Exception ignored) {}
+                      ttsEngine = null;
                   }
 
                   ttsEngine = new TextToSpeech(getApplicationContext(), status -> {
-                      if (status == TextToSpeech.SUCCESS) {
-                          ttsEngine.setLanguage(new Locale("vi", "VN"));
+                      if (status == TextToSpeech.SUCCESS && ttsEngine != null) {
+                          int langRes = ttsEngine.setLanguage(new Locale("vi", "VN"));
+                          if (langRes == TextToSpeech.LANG_MISSING_DATA || langRes == TextToSpeech.LANG_NOT_SUPPORTED) {
+                              ttsEngine.setLanguage(Locale.getDefault());
+                          }
                           ttsEngine.setSpeechRate(0.95f);
-                          ttsEngine.setAudioAttributes(
-                              new AudioAttributes.Builder()
-                                  .setUsage(AudioAttributes.USAGE_ALARM)
-                                  .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                                  .build()
-                          );
+                          ttsEngine.setPitch(1.0f);
+
+                          AudioAttributes attrs = new AudioAttributes.Builder()
+                              .setUsage(AudioAttributes.USAGE_ALARM)
+                              .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                              .build();
+                          ttsEngine.setAudioAttributes(attrs);
 
                           ttsEngine.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                               @Override public void onStart(String utteranceId) {}
@@ -142,11 +171,12 @@ jobs:
 
                           Bundle params = new Bundle();
                           params.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, "H3K_NOTIF_READ");
+                          params.putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_ALARM);
                           ttsEngine.speak(textToRead, TextToSpeech.QUEUE_FLUSH, params, "H3K_NOTIF_READ");
                       } else {
                           if (wakeLock.isHeld()) wakeLock.release();
                       }
-                  });
+                  }, "com.google.android.tts");
               }
 
               @Override
@@ -159,6 +189,120 @@ jobs:
           }
           EOF
 
+          # 2. Cầu nối Native (H3kSystemBridge): Đồng bộ cấu hình & mở cài đặt Pin / Quyền thông báo
+          cat << 'EOF' > android/app/src/main/java/com/family/h3k/H3kSystemBridgePlugin.java
+          package com.family.h3k;
+
+          import android.content.ComponentName;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.os.PowerManager;
+          import android.provider.Settings;
+          import android.text.TextUtils;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+
+          @CapacitorPlugin(name = "H3kSystemBridge")
+          public class H3kSystemBridgePlugin extends Plugin {
+
+              @PluginMethod
+              public void syncVoiceSetting(PluginCall call) {
+                  boolean enabled = call.getBoolean("voiceEnabled", true);
+                  SharedPreferences prefs = getContext().getSharedPreferences("H3K_PREFS", Context.MODE_PRIVATE);
+                  prefs.edit().putBoolean("voice_enabled", enabled).apply();
+                  call.resolve();
+              }
+
+              @PluginMethod
+              public void getSystemStatus(PluginCall call) {
+                  Context ctx = getContext();
+                  boolean isIgnoringBattery = true;
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                      PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+                      if (pm != null) {
+                          isIgnoringBattery = pm.isIgnoringBatteryOptimizations(ctx.getPackageName());
+                      }
+                  }
+
+                  boolean isNotifListenerEnabled = false;
+                  String flat = Settings.Secure.getString(ctx.getContentResolver(), "enabled_notification_listeners");
+                  if (!TextUtils.isEmpty(flat)) {
+                      String[] names = flat.split(":");
+                      for (String name : names) {
+                          ComponentName cn = ComponentName.unflattenFromString(name);
+                          if (cn != null && TextUtils.equals(ctx.getPackageName(), cn.getPackageName())) {
+                              isNotifListenerEnabled = true;
+                              break;
+                          }
+                      }
+                  }
+
+                  JSObject ret = new JSObject();
+                  ret.put("batteryUnrestricted", isIgnoringBattery);
+                  ret.put("notifListenerEnabled", isNotifListenerEnabled);
+                  call.resolve(ret);
+              }
+
+              @PluginMethod
+              public void requestBatteryUnrestricted(PluginCall call) {
+                  Context ctx = getContext();
+                  try {
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                          Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                          intent.setData(Uri.parse("package:" + ctx.getPackageName()));
+                          intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                          ctx.startActivity(intent);
+                          call.resolve();
+                          return;
+                      }
+                  } catch (Exception e) {
+                      try {
+                          Intent fallback = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+                          fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                          ctx.startActivity(fallback);
+                          call.resolve();
+                          return;
+                      } catch (Exception ignored) {}
+                  }
+                  call.resolve();
+              }
+
+              @PluginMethod
+              public void openNotificationListenerSettings(PluginCall call) {
+                  Context ctx = getContext();
+                  try {
+                      Intent intent = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
+                      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                      ctx.startActivity(intent);
+                  } catch (Exception ignored) {}
+                  call.resolve();
+              }
+          }
+          EOF
+
+          # 3. Đăng ký Plugin H3kSystemBridge vào MainActivity.java
+          cat << 'EOF' > android/app/src/main/java/com/family/h3k/MainActivity.java
+          package com.family.h3k;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  registerPlugin(H3kSystemBridgePlugin.class);
+                  super.onCreate(savedInstanceState);
+              }
+          }
+          EOF
+
+          # 4. Cập nhật AndroidManifest.xml (thêm quyền Pin & queries cho bộ đọc TTS Android 11+)
           python3 - << 'EOF'
           manifest_path = "android/app/src/main/AndroidManifest.xml"
           with open(manifest_path, "r", encoding="utf-8") as f:
@@ -173,8 +317,15 @@ jobs:
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
               <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
               <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+              <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+              <queries>
+                  <intent>
+                      <action android:name="android.intent.action.TTS_SERVICE" />
+                  </intent>
+                  <package android:name="com.google.android.tts" />
+              </queries>
           """
-          if "android.permission.WAKE_LOCK" not in xml:
+          if "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" not in xml:
               xml = xml.replace("<application", perms + "\n    <application", 1)
 
           service_decl = """
