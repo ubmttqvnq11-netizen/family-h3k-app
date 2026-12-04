@@ -1134,6 +1134,7 @@
     }
 
     // ==================== KẾT NỐI FIRESTORE & ĐỒNG BỘ NỀN ====================
+    let lastSchedulesHash = "";
     function processRemoteData(data) {
       if (!data) return;
       if (Array.isArray(data.schedules)) {
@@ -1144,7 +1145,13 @@
       }
       appState = { ...appState, ...data, messages: Array.isArray(data.messages) ? data.messages : [] };
       handleIncomingFamilyMessages(appState.messages);
-      syncNativeScheduleAlarms();
+
+      // Chỉ đặt lại báo thức khi danh sách lịch học có sự thay đổi
+      const currentHash = JSON.stringify(appState.schedules || []);
+      if (currentHash !== lastSchedulesHash) {
+        lastSchedulesHash = currentHash;
+        syncNativeScheduleAlarms();
+      }
       renderAll();
     }
 
@@ -1293,25 +1300,16 @@
         const perm = await LocalNotifications.checkPermissions();
         if (perm.display !== 'granted') return;
 
-        // 1. Hủy toàn bộ báo thức cũ đang chờ
+        // Hủy toàn bộ lịch cũ trước khi nạp lại
         const pending = await LocalNotifications.getPending();
         if (pending && pending.notifications && pending.notifications.length > 0) {
           await LocalNotifications.cancel({ notifications: pending.notifications });
         }
 
-        // 2. Xóa các thông báo cũ trên khay để tránh Android giữ cache ID cũ
-        if (LocalNotifications.getDeliveredNotifications && LocalNotifications.removeDeliveredNotifications) {
-          const delivered = await LocalNotifications.getDeliveredNotifications();
-          if (delivered && delivered.notifications && delivered.notifications.length > 0) {
-            await LocalNotifications.removeDeliveredNotifications({ notifications: delivered.notifications });
-          }
-        }
-
         const notificationsToSchedule = [];
-        // Tạo mã gốc ngẫu nhiên theo phiên đồng bộ để Android luôn coi là lịch mới 100%
-        let notifId = Math.floor(Date.now() % 100000) * 100 + 1;
+        const dayMap = { "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7, "CN": 1 };
 
-        (appState.schedules || []).forEach(sch => {
+        (appState.schedules || []).forEach((sch, idx) => {
           if (!sch.notify || !sch.start) return;
           const minsBefore = Number(sch.notifyMins ?? 15);
           const timeText = minsBefore > 0 ? `Còn ${minsBefore} phút nữa đến giờ học` : `Đã đến giờ học`;
@@ -1319,8 +1317,11 @@
 
           (sch.days || []).forEach(d => {
             const exactDate = computeNextLocalAlarmDate(String(d), sch.start, minsBefore);
+            // Tạo ID cố định duy nhất dựa trên số thứ tự lịch và thứ trong tuần (tránh trùng lặp)
+            const fixedId = (idx + 1) * 100 + (dayMap[String(d)] || 9);
+
             notificationsToSchedule.push({
-              id: notifId++,
+              id: fixedId,
               title: `Nhắc lịch học của ${sch.student}: ${sch.subject}`,
               body: `${timeText} lúc ${sch.start}.${sch.note ? ' Lưu ý: ' + sch.note : ''}`,
               channelId: 'h3k_urgent_channel',
