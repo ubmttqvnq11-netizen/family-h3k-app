@@ -21,6 +21,16 @@
       -webkit-tap-highlight-color: transparent;
       box-sizing: border-box;
     }
+    html {
+      font-size: 16px;
+      transition: font-size 0.2s ease;
+    }
+    html.zoom-large {
+      font-size: 19.2px;
+    }
+    html.zoom-xlarge {
+      font-size: 21.6px;
+    }
     html, body {
       margin: 0;
       padding: 0;
@@ -104,7 +114,7 @@
         <button type="button" onclick="selectInitialRole('Mẹ')" class="p-4 rounded-2xl border-2 border-slate-100 hover:border-rose-500 bg-slate-50/70 active:scale-95 transition">
           <div class="text-2xl mb-1">👩</div>
           <div class="font-extrabold text-slate-900 text-sm">Mẹ Hằng</div>
-          <div class="text-[10px] text-rose-700 font-bold mt-0.5">Toàn quyền quản lý</div>
+          <div class="text-[10px] text-rose-700 font-bold mt-0.5">Toàn quyền (Chữ lớn)</div>
         </button>
 
         <button type="button" onclick="selectInitialRole('Khoa')" class="p-4 rounded-2xl border-2 border-slate-100 hover:border-sky-500 bg-slate-50/70 active:scale-95 transition">
@@ -123,33 +133,35 @@
   </div>
 
   <!-- ==================== PHẦN 1: HEADER CỐ ĐỊNH TRÊN CÙNG ==================== -->
-  <header class="glass-nav safe-header shrink-0 z-30 border-b border-teal-100/80 px-4 pb-2.5">
-    <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <div class="relative w-10 h-10 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-500 p-0.5 shadow-md overflow-hidden shrink-0">
+  <header class="glass-nav safe-header shrink-0 z-30 border-b border-teal-100/80 px-3.5 pb-2.5">
+    <div class="max-w-lg mx-auto flex items-center justify-between gap-1.5">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="relative w-9 h-9 rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-500 p-0.5 shadow-md overflow-hidden shrink-0">
           <img src="logo.png" alt="Family H3K Logo" class="w-full h-full object-cover rounded-[14px] bg-white" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
-          <div style="display:none;" class="w-full h-full items-center justify-center text-white font-extrabold text-sm">H3K</div>
+          <div style="display:none;" class="w-full h-full items-center justify-center text-white font-extrabold text-xs">H3K</div>
         </div>
         <div class="min-w-0">
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <h1 class="font-extrabold text-slate-900 text-sm tracking-tight">Family H3K</h1>
-            <span class="px-1.5 py-0.5 text-[9px] font-extrabold rounded bg-teal-50 text-teal-700 border border-teal-200/70 truncate">
-              Hằng • Kiệt • Khoa • Khang
-            </span>
+          <div class="flex items-center gap-1">
+            <h1 class="font-extrabold text-slate-900 text-sm tracking-tight truncate">Family H3K</h1>
           </div>
-          <p id="sync-status" class="text-[10px] text-amber-600 font-semibold flex items-center gap-1 mt-0.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse"></span> Đang kết nối đám mây...
+          <p id="sync-status" class="text-[10px] text-amber-600 font-semibold flex items-center gap-1 mt-0.5 truncate">
+            <span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse shrink-0"></span> Đang đồng bộ...
           </p>
         </div>
       </div>
 
       <div class="flex items-center gap-1.5 shrink-0">
-        <button type="button" onclick="openRoleSwitchModal()" id="current-role-badge" class="px-2.5 py-1.5 rounded-xl bg-slate-100 active:bg-teal-100 border border-slate-200/80 text-xs font-extrabold text-slate-800 flex items-center gap-1 transition">
+        <!-- Nút Phóng to chữ nhanh cho người mắt kém -->
+        <button type="button" onclick="cycleTextZoom()" id="btn-zoom-toggle" title="Phóng to / Thu nhỏ chữ" class="px-2 py-1.5 rounded-xl bg-amber-50 active:bg-amber-100 border border-amber-200/80 text-[11px] font-extrabold text-amber-800 flex items-center gap-1 transition">
+          <span>🔍 100%</span>
+        </button>
+
+        <button type="button" onclick="openRoleSwitchModal()" id="current-role-badge" class="px-2 py-1.5 rounded-xl bg-slate-100 active:bg-teal-100 border border-slate-200/80 text-xs font-extrabold text-slate-800 flex items-center gap-1 transition">
           <span>👨 Cha Kiệt</span>
           <i data-lucide="repeat" class="w-3 h-3 text-teal-600"></i>
         </button>
 
-        <button type="button" onclick="openPushModal()" title="Cấu hình hệ thống" class="relative w-9 h-9 rounded-xl bg-white border border-slate-200/80 shadow-xs flex items-center justify-center text-slate-700 active:bg-teal-50 transition">
+        <button type="button" onclick="openPushModal()" title="Cấu hình & Cập nhật" class="relative w-9 h-9 rounded-xl bg-white border border-slate-200/80 shadow-xs flex items-center justify-center text-slate-700 active:bg-teal-50 transition">
           <i data-lucide="settings" class="w-4 h-4"></i>
           <span id="bell-badge" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white"></span>
         </button>
@@ -292,8 +304,8 @@
             <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
               <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-500"></i> Thao tác nhanh
             </h3>
-            <button type="button" onclick="openPushModal()" class="text-[11px] font-bold text-teal-700 bg-teal-50 px-2.5 py-1.5 rounded-full flex items-center gap-1 active:scale-95">
-              <i data-lucide="settings" class="w-3 h-3"></i> Cấu hình hệ thống
+            <button type="button" onclick="checkAndReloadLatestVersion()" class="text-[11px] font-bold text-teal-700 bg-teal-50 px-2.5 py-1.5 rounded-full flex items-center gap-1 active:scale-95 border border-teal-200/70">
+              <i data-lucide="refresh-cw" class="w-3 h-3"></i> Cập nhật mới
             </button>
           </div>
 
@@ -476,7 +488,7 @@
             <h2 class="font-extrabold text-base flex items-center gap-1.5">
               <i data-lucide="message-circle-heart" class="w-5 h-5"></i> Bảng Tin Gia Đình H3K
             </h2>
-            <p class="text-[11px] text-violet-100 mt-0.5">Tin nhắn sẽ bật thông báo đẩy & đọc rõ trên các máy khác</p>
+            <p class="text-[11px] text-violet-100 mt-0.5">Bật thông báo đẩy & đọc to 100% âm lượng trên máy kia</p>
           </div>
           <button type="button" onclick="clearOldMessages()" class="px-2.5 py-1.5 rounded-xl bg-white/15 text-[11px] font-bold text-white active:scale-95">
             Dọn bớt
@@ -861,27 +873,51 @@
     </div>
   </div>
 
-  <!-- 6. Modal Cấu hình Hệ thống, Quyền Pin & Giọng đọc -->
+  <!-- 6. Modal Cấu hình Hệ thống, Quyền Pin, Giọng đọc, Phóng to & Cập nhật -->
   <div id="modal-push" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 modal-pop space-y-3.5 max-h-[92vh] overflow-y-auto">
       <div class="flex justify-between items-center">
         <h3 class="font-extrabold text-slate-900 text-base flex items-center gap-2">
           <span class="w-8 h-8 rounded-xl bg-teal-100 text-teal-600 flex items-center justify-center"><i data-lucide="settings" class="w-4 h-4"></i></span>
-          Cấu hình hệ thống trên máy này
+          Cấu hình & Cập nhật hệ thống
         </h3>
         <button type="button" onclick="closeModal('modal-push')" class="w-9 h-9 bg-slate-100 rounded-full flex items-center justify-center text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+
+      <!-- Nút cập nhật giao diện & tính năng mới không cần cài lại APK -->
+      <div class="p-3.5 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 space-y-2">
+        <div class="flex items-center justify-between">
+          <p class="text-xs font-extrabold text-emerald-950">🚀 Cập nhật ứng dụng trực tuyến</p>
+          <span id="app-build-version" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-600 text-white">Bản mới nhất</span>
+        </div>
+        <p class="text-[11px] text-slate-600 leading-snug">Bấm nút dưới đây để tải giao diện & tính năng mới mà không cần cài lại tệp APK:</p>
+        <button type="button" onclick="checkAndReloadLatestVersion()" class="w-full py-3 bg-gradient-to-r from-emerald-600 to-teal-600 active:scale-95 text-white font-extrabold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
+          <i data-lucide="download-cloud" class="w-4 h-4"></i> Cập nhật phiên bản mới ngay
+        </button>
+      </div>
+
+      <!-- Kính lúp Phóng to chữ cho người mắt kém -->
+      <div class="p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200/80 space-y-2">
+        <p class="text-xs font-extrabold text-amber-950 flex items-center gap-1.5">
+          🔍 Cỡ chữ hiển thị trên màn hình (Hỗ trợ Mẹ Hằng)
+        </p>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="setTextZoom('normal')" id="zoom-opt-normal" class="py-2 rounded-xl text-xs font-extrabold bg-amber-500 text-white shadow-xs">100% Chuẩn</button>
+          <button type="button" onclick="setTextZoom('large')" id="zoom-opt-large" class="py-2 rounded-xl text-xs font-extrabold bg-white text-slate-700 border border-amber-200">120% Lớn</button>
+          <button type="button" onclick="setTextZoom('xlarge')" id="zoom-opt-xlarge" class="py-2 rounded-xl text-xs font-extrabold bg-white text-slate-700 border border-amber-200">135% Rất lớn</button>
+        </div>
       </div>
 
       <!-- Cấu hình tùy chọn nhận thông báo & giọng đọc riêng của người dùng -->
       <div class="p-3.5 rounded-2xl bg-teal-50/70 border border-teal-200/80 space-y-2.5">
         <p class="text-xs font-extrabold text-teal-950 flex items-center gap-1.5">
-          <i data-lucide="sliders" class="w-3.5 h-3.5 text-teal-600"></i> Tùy chọn thông báo trên điện thoại này
+          <i data-lucide="sliders" class="w-3.5 h-3.5 text-teal-600"></i> Tùy chọn thông báo chạy ngầm 24/7
         </p>
 
         <label class="flex items-center justify-between p-2.5 bg-white rounded-xl border border-teal-100 cursor-pointer">
           <div class="pr-2">
-            <p class="text-xs font-extrabold text-slate-800">📅 Nhận thông báo đẩy Lịch học</p>
-            <p class="text-[10px] text-slate-500">Báo thức nhắc giờ học của Khoa & Khang</p>
+            <p class="text-xs font-extrabold text-slate-800">📅 Tự đồng bộ & báo thức Lịch học</p>
+            <p class="text-[10px] text-slate-500">Tự nhận lịch mới dù chưa mở ứng dụng</p>
           </div>
           <input type="checkbox" id="cfg-notify-schedule" onchange="saveDevicePreferences()" checked class="w-5 h-5 accent-teal-600 rounded shrink-0">
         </label>
@@ -889,15 +925,15 @@
         <label class="flex items-center justify-between p-2.5 bg-white rounded-xl border border-teal-100 cursor-pointer">
           <div class="pr-2">
             <p class="text-xs font-extrabold text-slate-800">💬 Nhận thông báo đẩy Tin nhắn</p>
-            <p class="text-[10px] text-slate-500">Báo đẩy khi có tin nhắn mới từ gia đình</p>
+            <p class="text-[10px] text-slate-500">Báo đẩy ngay khi máy kia gửi tin nhắn</p>
           </div>
           <input type="checkbox" id="cfg-notify-chat" onchange="saveDevicePreferences()" checked class="w-5 h-5 accent-teal-600 rounded shrink-0">
         </label>
 
         <label class="flex items-center justify-between p-2.5 bg-white rounded-xl border border-teal-100 cursor-pointer">
           <div class="pr-2">
-            <p class="text-xs font-extrabold text-slate-800">🔊 Tự động đọc giọng nói tiếng Việt</p>
-            <p class="text-[10px] text-slate-500">Đọc to nội dung ngay cả khi khóa màn hình</p>
+            <p class="text-xs font-extrabold text-slate-800">🔊 Đọc giọng nói tiếng Việt (Âm lượng Max)</p>
+            <p class="text-[10px] text-slate-500">Tự tăng loa lên 100% & đọc khi khóa màn hình</p>
           </div>
           <input type="checkbox" id="cfg-voice-read" onchange="saveDevicePreferences()" checked class="w-5 h-5 accent-teal-600 rounded shrink-0">
         </label>
@@ -935,11 +971,11 @@
         </button>
 
         <button type="button" onclick="registerNativeNotifications(true)" class="w-full py-3 bg-teal-600 active:bg-teal-700 text-white font-extrabold rounded-2xl text-xs flex items-center justify-center gap-1.5 shadow-sm">
-          <i data-lucide="refresh-cw" class="w-4 h-4"></i> Cấp quyền thông báo & Làm mới lịch hẹn
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i> Cấp quyền thông báo & Làm mới đồng bộ
         </button>
 
         <button type="button" onclick="sendTestNotification()" class="w-full py-3 bg-amber-50 active:bg-amber-100 text-amber-800 border border-amber-200 font-extrabold rounded-2xl text-xs flex items-center justify-center gap-1.5">
-          <i data-lucide="volume-2" class="w-4 h-4"></i> Bắn thử thông báo đẩy & Đọc giọng tiếng Việt
+          <i data-lucide="volume-2" class="w-4 h-4"></i> Bắn thử thông báo & Đọc âm lượng tối đa 100%
         </button>
       </div>
     </div>
@@ -972,6 +1008,59 @@
     const getNativeTtsPlugin = () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.TextToSpeech;
     const getSystemBridgePlugin = () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.H3kSystemBridge;
 
+    // ==================== CƠ CHẾ TỰ ĐỘNG CẬP NHẬT GIAO DIỆN MỚI KHÔNG CẦN CÀI LẠI APK ====================
+    window.checkAndReloadLatestVersion = async function() {
+      showToast("🔄 Đang kiểm tra & tải phiên bản giao diện mới nhất...");
+      try {
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+      } catch (e) {}
+
+      setTimeout(() => {
+        const url = new URL(window.location.href);
+        url.searchParams.set('v', String(Date.now()));
+        window.location.replace(url.toString());
+      }, 600);
+    };
+
+    // ==================== CHẾ ĐỘ PHÓNG TO CHỮ (HỖ TRỢ MẮT KÉM CHO MẸ HẰNG) ====================
+    let currentZoomMode = localStorage.getItem("h3k_text_zoom") || "normal";
+
+    window.setTextZoom = function(mode) {
+      currentZoomMode = mode;
+      localStorage.setItem("h3k_text_zoom", mode);
+      const htmlEl = document.documentElement;
+      htmlEl.classList.remove("zoom-large", "zoom-xlarge");
+      if (mode === "large") htmlEl.classList.add("zoom-large");
+      if (mode === "xlarge") htmlEl.classList.add("zoom-xlarge");
+
+      const headerBtn = document.getElementById("btn-zoom-toggle");
+      if (headerBtn) {
+        const label = mode === "xlarge" ? "🔍 135%" : (mode === "large" ? "🔍 120%" : "🔍 100%");
+        headerBtn.innerHTML = `<span>${label}</span>`;
+      }
+
+      ['normal', 'large', 'xlarge'].forEach(k => {
+        const opt = document.getElementById('zoom-opt-' + k);
+        if (opt) {
+          opt.className = (k === mode)
+            ? "py-2 rounded-xl text-xs font-extrabold bg-amber-500 text-white shadow-xs"
+            : "py-2 rounded-xl text-xs font-extrabold bg-white text-slate-700 border border-amber-200";
+        }
+      });
+    };
+
+    window.cycleTextZoom = function() {
+      const next = currentZoomMode === "normal" ? "large" : (currentZoomMode === "large" ? "xlarge" : "normal");
+      setTextZoom(next);
+      const desc = next === "xlarge" ? "135% (Siêu lớn)" : (next === "large" ? "120% (Chữ lớn)" : "100% (Tiêu chuẩn)");
+      showToast(`🔍 Đã chuyển cỡ chữ: ${desc}`);
+    };
+
+    setTextZoom(currentZoomMode);
+
     // ==================== CẤU HÌNH HỆ THỐNG CỤC BỘ TRÊN TỪNG ĐIỆN THOẠI ====================
     let devicePrefs = JSON.parse(localStorage.getItem("h3k_device_prefs") || "null") || {
       notifySchedule: true,
@@ -990,9 +1079,15 @@
 
     async function syncPrefsToNative() {
       const bridge = getSystemBridgePlugin();
-      if (bridge && bridge.syncVoiceSetting) {
+      if (bridge && bridge.syncDeviceConfig) {
         try {
-          await bridge.syncVoiceSetting({ voiceEnabled: devicePrefs.voiceRead !== false });
+          await bridge.syncDeviceConfig({
+            role: currentRole || "Cha",
+            notifySchedule: devicePrefs.notifySchedule !== false,
+            notifyChat: devicePrefs.notifyChat !== false,
+            voiceEnabled: devicePrefs.voiceRead !== false,
+            lastMsgId: lastKnownMsgId || 0
+          });
         } catch (e) {}
       }
     }
@@ -1006,7 +1101,7 @@
       localStorage.setItem("h3k_device_prefs", JSON.stringify(devicePrefs));
       await syncPrefsToNative();
       await syncNativeScheduleAlarms();
-      showToast("✅ Đã lưu cấu hình thông báo cho máy này!");
+      showToast("✅ Đã lưu cấu hình chạy ngầm cho máy này!");
     };
 
     window.requestBatteryUnrestrictedUI = async function() {
@@ -1057,10 +1152,14 @@
     window.selectInitialRole = function(role) {
       currentRole = role;
       localStorage.setItem("h3k_device_role", role);
+      if (role === "Mẹ" && !localStorage.getItem("h3k_text_zoom")) {
+        setTextZoom("large");
+      }
       const screen = document.getElementById('role-onboarding-screen');
       screen.classList.add('hidden');
       screen.classList.remove('flex');
       applyRolePermissions();
+      syncPrefsToNative();
       registerNativeNotifications(false);
       showToast(`Đã thiết lập vai trò: ${ROLE_META[role].label}`);
     };
@@ -1134,6 +1233,7 @@
       localStorage.setItem("h3k_device_role", targetRole);
       closeModal('modal-role-switch');
       applyRolePermissions();
+      syncPrefsToNative();
       registerNativeNotifications(false);
       renderAll();
       showToast(`✅ Đã chuyển sang vai trò ${ROLE_META[targetRole].label}`);
@@ -1266,16 +1366,16 @@
 
     function startFirestoreSync() {
       onSnapshot(DATA_DOC_REF, (snap) => {
-        document.getElementById("sync-status").innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Đã đồng bộ đám mây`;
-        document.getElementById("sync-status").className = "text-[10px] text-emerald-600 font-semibold flex items-center gap-1 mt-0.5";
+        document.getElementById("sync-status").innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span> Đã đồng bộ đám mây`;
+        document.getElementById("sync-status").className = "text-[10px] text-emerald-600 font-semibold flex items-center gap-1 mt-0.5 truncate";
         if (snap.exists()) {
           processRemoteData(snap.data());
         } else {
           saveState();
         }
       }, (err) => {
-        document.getElementById("sync-status").innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Lỗi kết nối: ${err.code || 'Ngoại tuyến'}`;
-        document.getElementById("sync-status").className = "text-[10px] text-rose-600 font-semibold flex items-center gap-1 mt-0.5";
+        document.getElementById("sync-status").innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0"></span> Ngoại tuyến`;
+        document.getElementById("sync-status").className = "text-[10px] text-rose-600 font-semibold flex items-center gap-1 mt-0.5 truncate";
       });
     }
 
@@ -1306,6 +1406,7 @@
         if (!lastKnownMsgId) {
           lastKnownMsgId = latest.id;
           localStorage.setItem("h3k_last_msg_id", String(latest.id));
+          syncPrefsToNative();
         }
         return;
       }
@@ -1313,6 +1414,7 @@
       if (latest.id > lastKnownMsgId) {
         lastKnownMsgId = latest.id;
         localStorage.setItem("h3k_last_msg_id", String(latest.id));
+        syncPrefsToNative();
 
         if (latest.sender !== (currentRole || "Cha")) {
           document.getElementById('chat-unread-dot').classList.remove('hidden');
@@ -1472,39 +1574,6 @@
       }
     }
 
-    const triggeredAlarmsHistory = JSON.parse(localStorage.getItem("h3k_triggered_alarms") || "{}");
-    setInterval(() => {
-      if (getLocalNotifPlugin() || devicePrefs.notifySchedule === false) return;
-
-      const now = new Date();
-      const todayStr = getTodayISO();
-      const todayCode = String(now.getDay() === 0 ? "CN" : now.getDay() + 1);
-      const nowTotalMins = now.getHours() * 60 + now.getMinutes();
-
-      (appState.schedules || []).forEach(sch => {
-        if (!sch.notify || !sch.start) return;
-        const days = Array.isArray(sch.days) ? sch.days : [String(sch.day)];
-        if (!days.includes(todayCode)) return;
-
-        const [hh, mm] = sch.start.split(':').map(Number);
-        const minsBefore = Number(sch.notifyMins ?? 15);
-        let alarmTotalMins = hh * 60 + mm - minsBefore;
-        if (alarmTotalMins < 0) alarmTotalMins += 1440;
-
-        if (nowTotalMins === alarmTotalMins) {
-          const cacheKey = `${todayStr}_${sch.id}_${alarmTotalMins}`;
-          if (!triggeredAlarmsHistory[cacheKey]) {
-            triggeredAlarmsHistory[cacheKey] = true;
-            localStorage.setItem("h3k_triggered_alarms", JSON.stringify(triggeredAlarmsHistory));
-
-            const timeText = minsBefore > 0 ? `Còn ${minsBefore} phút nữa đến giờ học` : `Đã đến giờ học`;
-            const speechText = `Nhắc lịch học của ${sch.student || 'con'}. ${timeText} môn ${sch.subject}, lúc ${sch.start}. ${sch.note ? 'Lưu ý: ' + sch.note : ''}`;
-            if (devicePrefs.voiceRead !== false) triggerLoudAlarmAndSpeech(speechText);
-          }
-        }
-      });
-    }, 15000);
-
     async function fireImmediateDeviceNotification(title, body, speechText) {
       const LocalNotifications = getLocalNotifPlugin();
       if (!LocalNotifications) {
@@ -1520,7 +1589,7 @@
             title,
             body,
             channelId: 'h3k_urgent_channel',
-            schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true },
+            schedule: { at: new Date(Date.now() + 2000), allowWhileIdle: true },
             extra: { speechText }
           }]
         });
@@ -1538,8 +1607,8 @@
       if (errBox) errBox.classList.add('hidden');
 
       const hasNative = !!getLocalNotifPlugin();
-      envEl.innerText = hasNative ? "✅ Ứng dụng Android Gốc (.APK)" : "🌐 Giao diện xem trước";
-      envEl.className = hasNative ? "font-extrabold text-emerald-600" : "font-extrabold text-amber-600";
+      envEl.innerText = hasNative ? "✅ Ứng dụng Android Gốc (.APK)" : "🌐 Giao diện Web Trực tuyến";
+      envEl.className = hasNative ? "font-extrabold text-emerald-600" : "font-extrabold text-sky-600";
 
       const bridge = getSystemBridgePlugin();
       if (bridge && bridge.getSystemStatus) {
@@ -1570,7 +1639,7 @@
       try {
         const LocalNotifications = getLocalNotifPlugin();
         if (!LocalNotifications) {
-          throw new Error("Tính năng thông báo chỉ hoạt động khi cài đặt tệp APK trên điện thoại Android.");
+          throw new Error("Tính năng thông báo ngầm chỉ hoạt động khi cài đặt tệp APK trên điện thoại Android.");
         }
 
         let localPerm = await LocalNotifications.checkPermissions();
@@ -1583,8 +1652,9 @@
           throw new Error("Bạn chưa bật quyền Thông báo. Hãy vào Cài đặt điện thoại -> Ứng dụng -> Family H3K -> Bật Thông báo.");
         }
 
+        await syncPrefsToNative();
         await updatePushModalUI();
-        if (interactive) showToast("✅ Đã làm mới quyền thông báo & lịch báo thức!");
+        if (interactive) showToast("✅ Đã làm mới quyền thông báo & đồng bộ nền 24/7!");
       } catch (err) {
         await updatePushModalUI();
         if (errBox && interactive) {
@@ -1594,10 +1664,18 @@
       }
     };
 
-    // ==================== BỘ ĐỌC GIỌNG NÓI TIẾNG VIỆT ====================
+    // ==================== BỘ ĐỌC GIỌNG NÓI TIẾNG VIỆT (ÂM LƯỢNG TỐI ĐA 100%) ====================
     async function speakVietnameseText(text) {
       const cleanText = String(text || '').trim();
       if (!cleanText) return;
+
+      const bridge = getSystemBridgePlugin();
+      if (bridge && typeof bridge.speakMax === 'function') {
+        try {
+          await bridge.speakMax({ text: cleanText });
+          return;
+        } catch (e) {}
+      }
 
       const NativeTTS = getNativeTtsPlugin();
       if (NativeTTS && typeof NativeTTS.speak === 'function') {
@@ -1638,28 +1716,8 @@
       document.getElementById('speech-banner-text').innerText = speechText;
       banner.classList.remove('hidden');
 
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (AudioCtx) {
-          const ctx = new AudioCtx();
-          if (ctx.state === 'suspended') ctx.resume();
-          [0, 0.3, 0.6].forEach((t, i) => {
-            const osc = ctx.createOscillator();
-            const gain = ctx.createGain();
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(i % 2 === 0 ? 880 : 1046, ctx.currentTime + t);
-            gain.gain.setValueAtTime(0.95, ctx.currentTime + t);
-            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + t + 0.25);
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start(ctx.currentTime + t);
-            osc.stop(ctx.currentTime + t + 0.25);
-          });
-        }
-      } catch (e) {}
-
-      if (navigator.vibrate) navigator.vibrate([400, 150, 400]);
-      setTimeout(() => speakVietnameseText(speechText), 650);
+      if (navigator.vibrate) navigator.vibrate([500, 150, 500]);
+      setTimeout(() => speakVietnameseText(speechText), 300);
     };
 
     window.replayPendingSpeech = function() {
@@ -1669,13 +1727,13 @@
     window.sendTestNotification = async function() {
       await syncPrefsToNative();
       await registerNativeNotifications(false);
-      const testText = "Báo thức gia đình H3K. Hệ thống thông báo đẩy màn hình khóa đang hoạt động tốt.";
+      const testText = "Báo thức gia đình H3K. Loa đang phát ở mức âm lượng tối đa một trăm phần trăm.";
       await fireImmediateDeviceNotification("Kiểm tra màn hình khóa H3K", testText, testText);
-      showToast("⏳ Đã hẹn sau 5 giây! Hãy bấm TẮT MÀN HÌNH NGAY để nghe loa tự đọc.");
+      showToast("⏳ Đã hẹn sau 2 giây! Hãy bấm TẮT MÀN HÌNH NGAY để nghe loa tự đọc.");
     };
 
     // ==================== TIN NHẮN GIA ĐÌNH ====================
-    window.sendFamilyMessage = function() {
+    window.sendFamilyMessage = async function() {
       const input = document.getElementById('chat-input-text');
       const text = input.value.trim();
       if (!text) return showToast("Vui lòng nhập nội dung tin nhắn!");
@@ -1695,21 +1753,22 @@
 
       lastKnownMsgId = msgId;
       localStorage.setItem("h3k_last_msg_id", String(msgId));
+      await syncPrefsToNative();
 
       if (!Array.isArray(appState.messages)) appState.messages = [];
       appState.messages.push(newMsg);
       if (appState.messages.length > 50) appState.messages = appState.messages.slice(-50);
 
       input.value = "";
-      saveState();
+      await saveState();
 
       if (devicePrefs.voiceRead !== false) {
         setTimeout(() => {
           speakVietnameseText(`Đã gửi tin nhắn: ${text}`);
-        }, 350);
+        }, 300);
       }
 
-      showToast("📨 Đã gửi tin nhắn đến các máy trong gia đình!");
+      showToast("📨 Đã gửi tin nhắn & bật thông báo cho các máy trong gia đình!");
     };
 
     window.sendQuickChat = function(quickText) {
@@ -1897,7 +1956,7 @@
       }
       closeModal('modal-schedule');
       saveState();
-      showToast("Đã lưu lịch học & đặt báo thức chuẩn giờ! ⏰");
+      showToast("Đã lưu lịch học & đồng bộ tự động lên các máy! ⏰");
     };
 
     window.deleteScheduleGroup = function(idsStr) {
