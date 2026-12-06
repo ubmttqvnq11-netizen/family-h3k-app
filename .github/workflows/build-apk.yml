@@ -1,4 +1,4 @@
-name: Build Family H3K APK (Live Update + 24/7 Background Sync)
+name: Build Family H3K APK (Exact Alarm + 15s Sync)
 
 on:
   push:
@@ -51,7 +51,7 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: 4. Cấu hình quyền AndroidManifest (Chạy ngầm 24/7, Báo thức, Loa, Pin)
+      - name: 4. Cấu hình quyền AndroidManifest (Báo thức chuẩn giờ, Đánh thức Doze, Loa, Pin)
         run: |
           python3 - << 'EOF'
           path = "android/app/src/main/AndroidManifest.xml"
@@ -91,6 +91,10 @@ jobs:
                   </intent-filter>
               </service>
               <receiver
+                  android:name="com.familyh3k.app.H3kExactAlarmReceiver"
+                  android:enabled="true"
+                  android:exported="true" />
+              <receiver
                   android:name="com.familyh3k.app.H3kBootReceiver"
                   android:enabled="true"
                   android:exported="true">
@@ -107,12 +111,12 @@ jobs:
               f.write(content)
           EOF
 
-      - name: 5. Tạo mã nguồn Java bản địa (Đọc âm lượng 100%, Chạy ngầm Firestore, Cầu nối hệ thống)
+      - name: 5. Tạo mã nguồn Java bản địa (AlarmClock chính xác 100%, Đánh thức Doze mỗi 15 giây)
         run: |
           PKG_DIR="android/app/src/main/java/com/familyh3k/app"
           mkdir -p "$PKG_DIR"
 
-          # 5.1. Trình quản lý đọc giọng nói tối đa 100% âm lượng
+          # 5.1. Trình đọc giọng nói tối đa 100% âm lượng
           cat << 'EOF' > "$PKG_DIR/H3kVoiceSpeaker.java"
           package com.familyh3k.app;
 
@@ -195,7 +199,138 @@ jobs:
           }
           EOF
 
-          # 5.2. Dịch vụ chạy ngầm 24/7 kiểm tra tin nhắn mới từ Firestore kể cả khi tắt màn hình
+          # 5.2. Bộ nhận Báo thức Lịch học chuẩn từng giây (AlarmClock) & Đánh thức đồng bộ tin nhắn mỗi 15 giây
+          cat << 'EOF' > "$PKG_DIR/H3kExactAlarmReceiver.java"
+          package com.familyh3k.app;
+
+          import android.app.AlarmManager;
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.os.Build;
+          import android.os.PowerManager;
+          import androidx.core.app.NotificationCompat;
+
+          public class H3kExactAlarmReceiver extends BroadcastReceiver {
+              public static final String ACTION_POLL = "com.familyh3k.app.ACTION_POLL_FIRESTORE";
+              public static final String ACTION_SCHEDULE_ALARM = "com.familyh3k.app.ACTION_SCHEDULE_ALARM";
+
+              @Override
+              public void onReceive(Context context, Intent intent) {
+                  if (intent == null) return;
+                  String action = intent.getAction();
+
+                  PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+                  PowerManager.WakeLock wl = null;
+                  if (pm != null) {
+                      wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "FamilyH3K:AlarmReceiverLock");
+                      wl.acquire(10000);
+                  }
+
+                  try {
+                      if (ACTION_POLL.equals(action)) {
+                          scheduleNextPoll(context, 15000);
+                          new Thread(() -> H3kBackgroundSyncService.pollFirestoreNow(context.getApplicationContext())).start();
+                      } else if (ACTION_SCHEDULE_ALARM.equals(action)) {
+                          int alarmId = intent.getIntExtra("alarmId", 2000);
+                          String title = intent.getStringExtra("title");
+                          String body = intent.getStringExtra("body");
+                          String speechText = intent.getStringExtra("speechText");
+                          long triggerAt = intent.getLongExtra("triggerAtMillis", 0L);
+
+                          showUrgentNotif(context, alarmId, title, body);
+
+                          SharedPreferences prefs = context.getSharedPreferences("H3K_PREFS", Context.MODE_PRIVATE);
+                          if (prefs.getBoolean("voiceEnabled", true) && speechText != null) {
+                              H3kVoiceSpeaker.speakMax(context, speechText);
+                          }
+
+                          // Tự động đặt lặp lại cho tuần kế tiếp (7 ngày sau)
+                          if (triggerAt > 0) {
+                              long nextWeek = triggerAt + 7L * 24L * 60L * 60L * 1000L;
+                              scheduleExactScheduleAlarm(context, alarmId, nextWeek, title, body, speechText);
+                          }
+                      }
+                  } finally {
+                      if (wl != null && wl.isHeld()) wl.release();
+                  }
+              }
+
+              public static void scheduleNextPoll(Context context, long delayMillis) {
+                  AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+                  if (am == null) return;
+                  Intent i = new Intent(context, H3kExactAlarmReceiver.class);
+                  i.setAction(ACTION_POLL);
+                  PendingIntent pi = PendingIntent.getBroadcast(context, 7777, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  long trigger = System.currentTimeMillis() + delayMillis;
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                      am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, pi);
+                  } else {
+                      am.setExact(AlarmManager.RTC_WAKEUP, trigger, pi);
+                  }
+              }
+
+              public static void scheduleExactScheduleAlarm(Context context, int id, long triggerAtMillis, String title, String body, String speechText) {
+                  AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+                  if (am == null) return;
+                  Intent i = new Intent(context, H3kExactAlarmReceiver.class);
+                  i.setAction(ACTION_SCHEDULE_ALARM);
+                  i.putExtra("alarmId", id);
+                  i.putExtra("title", title);
+                  i.putExtra("body", body);
+                  i.putExtra("speechText", speechText);
+                  i.putExtra("triggerAtMillis", triggerAtMillis);
+                  PendingIntent pi = PendingIntent.getBroadcast(context, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                      Intent showIntent = new Intent(context, MainActivity.class);
+                      PendingIntent showPi = PendingIntent.getActivity(context, id, showIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                      AlarmManager.AlarmClockInfo info = new AlarmManager.AlarmClockInfo(triggerAtMillis, showPi);
+                      am.setAlarmClock(info, pi);
+                  } else {
+                      am.setExact(AlarmManager.RTC_WAKEUP, triggerAtMillis, pi);
+                  }
+              }
+
+              public static void cancelScheduleAlarm(Context context, int id) {
+                  AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+                  if (am == null) return;
+                  Intent i = new Intent(context, H3kExactAlarmReceiver.class);
+                  i.setAction(ACTION_SCHEDULE_ALARM);
+                  PendingIntent pi = PendingIntent.getBroadcast(context, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  am.cancel(pi);
+              }
+
+              public static void showUrgentNotif(Context context, int id, String title, String body) {
+                  NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+                  if (nm == null) return;
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      NotificationChannel ch = new NotificationChannel("h3k_urgent_channel", "Nhắc lịch & Tin nhắn khẩn Family H3K", NotificationManager.IMPORTANCE_HIGH);
+                      ch.enableVibration(true);
+                      nm.createNotificationChannel(ch);
+                  }
+                  Intent intent = new Intent(context, MainActivity.class);
+                  PendingIntent pi = PendingIntent.getActivity(context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  Notification notif = new NotificationCompat.Builder(context, "h3k_urgent_channel")
+                      .setContentTitle(title)
+                      .setContentText(body)
+                      .setSmallIcon(android.R.drawable.ic_dialog_info)
+                      .setPriority(NotificationCompat.PRIORITY_MAX)
+                      .setCategory(NotificationCompat.CATEGORY_ALARM)
+                      .setAutoCancel(true)
+                      .setContentIntent(pi)
+                      .build();
+                  nm.notify(id, notif);
+              }
+          }
+          EOF
+
+          # 5.3. Dịch vụ chạy ngầm 24/7 đồng bộ tức thì kể cả khi ngủ sâu (Doze Mode)
           cat << 'EOF' > "$PKG_DIR/H3kBackgroundSyncService.java"
           package com.familyh3k.app;
 
@@ -208,9 +343,7 @@ jobs:
           import android.content.Intent;
           import android.content.SharedPreferences;
           import android.os.Build;
-          import android.os.Handler;
           import android.os.IBinder;
-          import android.os.Looper;
           import androidx.core.app.NotificationCompat;
           import org.json.JSONArray;
           import org.json.JSONObject;
@@ -221,65 +354,45 @@ jobs:
 
           public class H3kBackgroundSyncService extends Service {
               private static final String CHANNEL_BG = "h3k_bg_service";
-              private static final String CHANNEL_MSG = "h3k_urgent_channel";
-              private Handler handler;
-              private Runnable pollTask;
 
               @Override
               public void onCreate() {
                   super.onCreate();
-                  createChannels();
-                  startForeground(1001, buildForegroundNotif());
-
-                  handler = new Handler(Looper.getMainLooper());
-                  pollTask = new Runnable() {
-                      @Override
-                      public void run() {
-                          new Thread(() -> checkFirestoreUpdates()).start();
-                          handler.postDelayed(this, 20000);
-                      }
-                  };
-                  handler.postDelayed(pollTask, 5000);
-              }
-
-              private void createChannels() {
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                       NotificationManager nm = getSystemService(NotificationManager.class);
-                      if (nm == null) return;
-                      NotificationChannel bg = new NotificationChannel(CHANNEL_BG, "Đồng bộ nền Family H3K", NotificationManager.IMPORTANCE_MIN);
-                      bg.setShowBadge(false);
-                      nm.createNotificationChannel(bg);
-
-                      NotificationChannel urgent = new NotificationChannel(CHANNEL_MSG, "Nhắc lịch & Tin nhắn khẩn Family H3K", NotificationManager.IMPORTANCE_HIGH);
-                      urgent.enableVibration(true);
-                      nm.createNotificationChannel(urgent);
+                      if (nm != null) {
+                          NotificationChannel bg = new NotificationChannel(CHANNEL_BG, "Đồng bộ nền Family H3K", NotificationManager.IMPORTANCE_MIN);
+                          bg.setShowBadge(false);
+                          nm.createNotificationChannel(bg);
+                      }
                   }
-              }
-
-              private Notification buildForegroundNotif() {
                   Intent intent = new Intent(this, MainActivity.class);
                   PendingIntent pi = PendingIntent.getActivity(this, 0, intent, PendingIntent.FLAG_IMMUTABLE);
-                  return new NotificationCompat.Builder(this, CHANNEL_BG)
+                  Notification notif = new NotificationCompat.Builder(this, CHANNEL_BG)
                       .setContentTitle("Family H3K đang bảo vệ & nhắc lịch")
-                      .setContentText("Tự động nhận tin nhắn và báo thức lịch học 24/7")
+                      .setContentText("Đồng bộ tin nhắn & báo thức chuẩn giờ 24/7")
                       .setSmallIcon(android.R.drawable.ic_dialog_info)
                       .setContentIntent(pi)
                       .setOngoing(true)
                       .build();
+                  startForeground(1001, notif);
+
+                  H3kExactAlarmReceiver.scheduleNextPoll(this, 5000);
               }
 
-              private void checkFirestoreUpdates() {
+              public static synchronized void pollFirestoreNow(Context context) {
                   try {
-                      SharedPreferences prefs = getSharedPreferences("H3K_PREFS", Context.MODE_PRIVATE);
+                      SharedPreferences prefs = context.getSharedPreferences("H3K_PREFS", Context.MODE_PRIVATE);
                       boolean notifyChat = prefs.getBoolean("notifyChat", true);
                       boolean voiceEnabled = prefs.getBoolean("voiceEnabled", true);
                       String myRole = prefs.getString("role", "Cha");
                       long lastMsgId = prefs.getLong("lastMsgId", 0);
 
-                      URL url = new URL("https://firestore.googleapis.com/v1/projects/family-h3k/databases/(default)/documents/family_h3k_data/main_state");
+                      URL url = new URL("https://firestore.googleapis.com/v1/projects/family-h3k/databases/(default)/documents/family_h3k_data/main_state?t=" + System.currentTimeMillis());
                       HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                      conn.setConnectTimeout(8000);
-                      conn.setReadTimeout(8000);
+                      conn.setUseCaches(false);
+                      conn.setConnectTimeout(7000);
+                      conn.setReadTimeout(7000);
                       if (conn.getResponseCode() != 200) return;
 
                       BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream()));
@@ -315,16 +428,16 @@ jobs:
                           if (!sender.equals(myRole) && notifyChat) {
                               String senderLabel = getDisplayName(sender);
                               String fullSpeech = "Tin nhắn gia đình từ " + senderLabel + ": " + text;
-                              showPushNotification("Tin nhắn từ " + senderLabel, text);
+                              H3kExactAlarmReceiver.showUrgentNotif(context, (int) (msgId % 100000), "Tin nhắn từ " + senderLabel, text);
                               if (voiceEnabled) {
-                                  H3kVoiceSpeaker.speakMax(this, fullSpeech);
+                                  H3kVoiceSpeaker.speakMax(context, fullSpeech);
                               }
                           }
                       }
                   } catch (Exception ignored) {}
               }
 
-              private String getDisplayName(String code) {
+              private static String getDisplayName(String code) {
                   if ("Bố".equals(code) || "Cha".equals(code)) return "Cha Kiệt";
                   if ("Mẹ".equals(code)) return "Mẹ Hằng";
                   if ("Khoa".equals(code)) return "Anh Khoa";
@@ -332,25 +445,9 @@ jobs:
                   return "Cả nhà";
               }
 
-              private void showPushNotification(String title, String body) {
-                  NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-                  if (nm == null) return;
-                  Intent intent = new Intent(this, MainActivity.class);
-                  PendingIntent pi = PendingIntent.getActivity(this, 1, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                  Notification notif = new NotificationCompat.Builder(this, CHANNEL_MSG)
-                      .setContentTitle(title)
-                      .setContentText(body)
-                      .setSmallIcon(android.R.drawable.ic_dialog_email)
-                      .setPriority(NotificationCompat.PRIORITY_MAX)
-                      .setCategory(NotificationCompat.CATEGORY_ALARM)
-                      .setAutoCancel(true)
-                      .setContentIntent(pi)
-                      .build();
-                  nm.notify((int) (System.currentTimeMillis() % 100000), notif);
-              }
-
               @Override
               public int onStartCommand(Intent intent, int flags, int startId) {
+                  H3kExactAlarmReceiver.scheduleNextPoll(this, 5000);
                   return START_STICKY;
               }
 
@@ -361,7 +458,7 @@ jobs:
           }
           EOF
 
-          # 5.3. Lắng nghe thông báo hệ thống để đọc khi khóa màn hình
+          # 5.4. Lắng nghe thông báo hệ thống
           cat << 'EOF' > "$PKG_DIR/H3kNotifListener.java"
           package com.familyh3k.app;
 
@@ -387,14 +484,14 @@ jobs:
                   Bundle extras = notif.extras;
                   String title = String.valueOf(extras.getCharSequence(Notification.EXTRA_TITLE, ""));
                   String text = String.valueOf(extras.getCharSequence(Notification.EXTRA_TEXT, ""));
-                  if (!text.isEmpty() && !text.contains("Tự động nhận tin nhắn")) {
+                  if (!text.isEmpty() && !text.contains("Đồng bộ tin nhắn")) {
                       H3kVoiceSpeaker.speakMax(this, title + ". " + text);
                   }
               }
           }
           EOF
 
-          # 5.4. Tự khởi động lại dịch vụ khi bật nguồn điện thoại
+          # 5.5. Tự khởi động lại khi bật nguồn máy
           cat << 'EOF' > "$PKG_DIR/H3kBootReceiver.java"
           package com.familyh3k.app;
 
@@ -412,11 +509,12 @@ jobs:
                   } else {
                       context.startService(svc);
                   }
+                  H3kExactAlarmReceiver.scheduleNextPoll(context, 5000);
               }
           }
           EOF
 
-          # 5.5. Cầu nối giao tiếp giữa Web (index.html) và Hệ thống Android
+          # 5.6. Cầu nối giữa Web và Báo thức chuẩn giờ / Đồng bộ ngầm
           cat << 'EOF' > "$PKG_DIR/H3kSystemBridgePlugin.java"
           package com.familyh3k.app;
 
@@ -433,6 +531,10 @@ jobs:
           import com.getcapacitor.PluginCall;
           import com.getcapacitor.PluginMethod;
           import com.getcapacitor.annotation.CapacitorPlugin;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+          import java.util.HashSet;
+          import java.util.Set;
 
           @CapacitorPlugin(name = "H3kSystemBridge")
           public class H3kSystemBridgePlugin extends Plugin {
@@ -447,6 +549,49 @@ jobs:
                   if (call.hasOption("voiceEnabled")) ed.putBoolean("voiceEnabled", call.getBoolean("voiceEnabled", true));
                   if (call.hasOption("lastMsgId")) ed.putLong("lastMsgId", call.getLong("lastMsgId", 0L));
                   ed.apply();
+                  H3kExactAlarmReceiver.scheduleNextPoll(getContext(), 5000);
+                  call.resolve();
+              }
+
+              @PluginMethod
+              public void setExactScheduleAlarms(PluginCall call) {
+                  try {
+                      String jsonStr = call.getString("alarmsJson", "[]");
+                      SharedPreferences prefs = getContext().getSharedPreferences("H3K_PREFS", Context.MODE_PRIVATE);
+                      Set<String> oldIds = prefs.getStringSet("scheduled_alarm_ids", new HashSet<>());
+                      for (String oldId : oldIds) {
+                          try { H3kExactAlarmReceiver.cancelScheduleAlarm(getContext(), Integer.parseInt(oldId)); } catch (Exception ignored) {}
+                      }
+
+                      JSONArray arr = new JSONArray(jsonStr);
+                      Set<String> newIds = new HashSet<>();
+                      for (int i = 0; i < arr.length(); i++) {
+                          JSONObject obj = arr.getJSONObject(i);
+                          int id = obj.getInt("id");
+                          long triggerAt = obj.getLong("triggerAtMillis");
+                          String title = obj.optString("title", "Nhắc lịch học");
+                          String body = obj.optString("body", "");
+                          String speech = obj.optString("speechText", body);
+                          H3kExactAlarmReceiver.scheduleExactScheduleAlarm(getContext(), id, triggerAt, title, body, speech);
+                          newIds.add(String.valueOf(id));
+                      }
+                      prefs.edit().putStringSet("scheduled_alarm_ids", newIds).apply();
+                      call.resolve();
+                  } catch (Exception e) {
+                      call.reject(e.getMessage());
+                  }
+              }
+
+              @PluginMethod
+              public void triggerInstantAlert(PluginCall call) {
+                  String title = call.getString("title", "Family H3K");
+                  String body = call.getString("body", "");
+                  String speech = call.getString("speechText", body);
+                  H3kExactAlarmReceiver.showUrgentNotif(getContext(), (int) (System.currentTimeMillis() % 100000), title, body);
+                  SharedPreferences prefs = getContext().getSharedPreferences("H3K_PREFS", Context.MODE_PRIVATE);
+                  if (prefs.getBoolean("voiceEnabled", true)) {
+                      H3kVoiceSpeaker.speakMax(getContext(), speech);
+                  }
                   call.resolve();
               }
 
@@ -493,7 +638,7 @@ jobs:
           }
           EOF
 
-          # 5.6. MainActivity khởi chạy dịch vụ nền & đăng ký Plugin
+          # 5.7. MainActivity
           cat << 'EOF' > "$PKG_DIR/MainActivity.java"
           package com.familyh3k.app;
 
@@ -514,6 +659,7 @@ jobs:
                   } else {
                       startService(svc);
                   }
+                  H3kExactAlarmReceiver.scheduleNextPoll(this, 5000);
               }
           }
           EOF
