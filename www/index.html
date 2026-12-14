@@ -13,6 +13,7 @@
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
   <style>
     * {
@@ -120,7 +121,7 @@
     </div>
   </div>
 
-  <!-- HEADER CỐ ĐỊNH TRÊN CÙNG -->
+  <!-- HEADER CỐ ĐỊNH TRÊN CÙNG (Nút cập nhật nằm trong bánh răng hệ thống, không hiển thị ở tiêu đề gốc) -->
   <header class="glass-nav safe-header sticky top-0 z-30 border-b border-teal-100/80 px-3.5 pb-2.5">
     <div class="max-w-lg mx-auto flex items-center justify-between gap-1.5">
       <div class="flex items-center gap-2 min-w-0">
@@ -138,24 +139,19 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-1 shrink-0">
-        <button type="button" onclick="cycleTextZoom()" id="btn-zoom-toggle" title="Chế độ xem phóng to / thu nhỏ chữ" class="px-2 py-1.5 rounded-xl bg-amber-100 active:bg-amber-200 border border-amber-300 text-[11px] font-extrabold text-amber-900 flex items-center gap-0.5 shadow-xs transition shrink-0">
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="cycleTextZoom()" id="btn-zoom-toggle" title="Chế độ xem phóng to / thu nhỏ chữ" class="px-2.5 py-1.5 rounded-xl bg-amber-100 active:bg-amber-200 border border-amber-300 text-xs font-extrabold text-amber-900 flex items-center gap-1 shadow-xs transition shrink-0">
           <span>🔍 100%</span>
         </button>
 
-        <button type="button" onclick="checkAndReloadLatestVersion()" title="Cập nhật ứng dụng" class="px-2 py-1.5 rounded-xl bg-teal-50 active:bg-teal-100 border border-teal-200 text-[11px] font-extrabold text-teal-800 flex items-center gap-1 shadow-xs transition shrink-0">
-          <i data-lucide="refresh-cw" class="w-3.5 h-3.5 text-teal-600"></i>
-          <span>Cập nhật</span>
-        </button>
-
-        <button type="button" onclick="openRoleSwitchModal()" id="current-role-badge" class="px-2 py-1.5 rounded-xl bg-slate-100 active:bg-teal-100 border border-slate-200/80 text-[11px] font-extrabold text-slate-800 flex items-center gap-1 transition shrink-0">
+        <button type="button" onclick="openRoleSwitchModal()" id="current-role-badge" class="px-2.5 py-1.5 rounded-xl bg-slate-100 active:bg-teal-100 border border-slate-200/80 text-xs font-extrabold text-slate-800 flex items-center gap-1 transition shrink-0">
           <span>👨 Cha Kiệt</span>
           <i data-lucide="repeat" class="w-3 h-3 text-teal-600"></i>
         </button>
 
-        <button type="button" onclick="openPushModal()" title="Cấu hình hệ thống" class="relative w-8 h-8 rounded-xl bg-white border border-slate-200/80 shadow-xs flex items-center justify-center text-slate-700 active:bg-teal-50 transition shrink-0">
+        <button type="button" onclick="openPushModal()" title="Cấu hình & Cập nhật hệ thống" class="relative w-9 h-9 rounded-xl bg-white border border-slate-200/80 shadow-xs flex items-center justify-center text-slate-700 active:bg-teal-50 transition shrink-0">
           <i data-lucide="settings" class="w-4 h-4"></i>
-          <span id="bell-badge" class="absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white"></span>
+          <span id="bell-badge" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white"></span>
         </button>
       </div>
     </div>
@@ -171,7 +167,7 @@
     </div>
   </div>
 
-  <!-- VÙNG NỘI DUNG CUỘN ĐỘC LẬP -->
+  <!-- VÙNG NỘI DUNG CUỘN TỰ NHIÊN -->
   <div id="app-scroll-container">
     <main class="max-w-lg mx-auto px-4 pt-4 pb-28 space-y-5">
 
@@ -237,7 +233,7 @@
               </div>
               <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">Thành tích</span>
             </div>
-            <p class="text-xs text-slate-500 font-semibold">Sao tích lũy của con</p>
+            <p class="text-xs text-slate-500 font-semibold">Sao đã duyệt của con</p>
             <p id="dash-kid-stars" class="text-base font-extrabold text-amber-600 mt-0.5">0 ⭐</p>
           </div>
 
@@ -257,10 +253,10 @@
               <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-500 text-white flex items-center justify-center shadow-md shadow-sky-500/20">
                 <i data-lucide="book-open-check" class="w-5 h-5"></i>
               </div>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700">Khoa & Khang</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-50 text-sky-700">Lịch & Nhắc</span>
             </div>
-            <p class="text-xs text-slate-500 font-semibold">Lịch học hôm nay</p>
-            <p id="dash-classes" class="text-base font-extrabold text-slate-900 mt-0.5">0 môn</p>
+            <p class="text-xs text-slate-500 font-semibold">Lịch hôm nay</p>
+            <p id="dash-classes" class="text-base font-extrabold text-slate-900 mt-0.5">0 lịch</p>
           </div>
 
           <div onclick="switchTab('chat')" class="bento-card rounded-3xl p-4 cursor-pointer active:scale-95 transition">
@@ -281,9 +277,6 @@
             <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
               <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-500"></i> Thao tác nhanh
             </h3>
-            <button type="button" onclick="checkAndReloadLatestVersion()" class="text-[11px] font-bold text-teal-700 bg-teal-50 px-2.5 py-1.5 rounded-full flex items-center gap-1 active:scale-95 border border-teal-200/70">
-              <i data-lucide="refresh-cw" class="w-3 h-3"></i> Cập nhật mới
-            </button>
           </div>
 
           <div id="quick-actions-parent" class="grid grid-cols-3 gap-2.5">
@@ -350,18 +343,41 @@
           </div>
         </div>
 
+        <!-- BIỂU ĐỒ & XUẤT EXCEL -->
         <div class="bento-card rounded-3xl p-4 space-y-3">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
             <div>
               <h3 class="font-extrabold text-slate-800 text-sm">Biểu đồ Thu - Chi 12 tháng</h3>
-              <p class="text-[11px] text-slate-500 font-medium">So sánh dòng tiền theo từng tháng</p>
+              <p class="text-[11px] text-slate-500 font-medium">So sánh dòng tiền & Xuất báo cáo Excel</p>
             </div>
-            <select id="chart-year-select" onchange="renderAnnualChart()" class="text-xs bg-teal-50 text-teal-800 border border-teal-200/70 rounded-xl px-2.5 py-1.5 font-extrabold outline-none">
-              <option value="2026" selected>Năm 2026</option>
-              <option value="2025">Năm 2025</option>
-              <option value="2027">Năm 2027</option>
-            </select>
+            <div class="flex items-center gap-1.5">
+              <select id="chart-year-select" onchange="renderAnnualChart(); renderFinance();" class="text-xs bg-teal-50 text-teal-800 border border-teal-200/70 rounded-xl px-2.5 py-1.5 font-extrabold outline-none">
+                <option value="2026" selected>Năm 2026</option>
+                <option value="2025">Năm 2025</option>
+                <option value="2027">Năm 2027</option>
+              </select>
+              <select id="export-month-select" onchange="renderFinance()" class="text-xs bg-sky-50 text-sky-800 border border-sky-200/70 rounded-xl px-2.5 py-1.5 font-extrabold outline-none">
+                <option value="all" selected>Cả năm</option>
+                <option value="01">Tháng 1</option>
+                <option value="02">Tháng 2</option>
+                <option value="03">Tháng 3</option>
+                <option value="04">Tháng 4</option>
+                <option value="05">Tháng 5</option>
+                <option value="06">Tháng 6</option>
+                <option value="07">Tháng 7</option>
+                <option value="08">Tháng 8</option>
+                <option value="09">Tháng 9</option>
+                <option value="10">Tháng 10</option>
+                <option value="11">Tháng 11</option>
+                <option value="12">Tháng 12</option>
+              </select>
+            </div>
           </div>
+
+          <button type="button" onclick="exportFinanceExcel()" class="w-full py-2.5 bg-gradient-to-r from-emerald-700 to-teal-700 text-white rounded-2xl text-xs font-extrabold shadow-sm flex items-center justify-center gap-1.5 active:scale-95 transition">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Xuất file Excel (.xlsx) theo kỳ đang chọn
+          </button>
+
           <div class="grid grid-cols-2 gap-2">
             <div class="p-2.5 rounded-2xl bg-emerald-50/80 border border-emerald-100">
               <p class="text-[10px] font-bold text-emerald-700 uppercase">Tổng Thu Năm</p>
@@ -384,8 +400,23 @@
           </button>
         </div>
 
+        <!-- MỤC TÁCH RIÊNG: THU - CHI CỐ ĐỊNH HÀNG THÁNG -->
+        <div class="bento-card rounded-3xl p-4 space-y-3 border-teal-200/80 bg-gradient-to-b from-teal-50/40 to-white">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-extrabold text-teal-900 text-sm flex items-center gap-1.5">
+                <i data-lucide="repeat" class="w-4 h-4 text-teal-600"></i> Thu - Chi cố định hàng tháng
+              </h3>
+              <p class="text-[11px] text-slate-500 font-medium">Tự động tạo mới vào ngày 01 đầu mỗi tháng</p>
+            </div>
+            <span id="recurring-count-badge" class="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-teal-100 text-teal-800">0 mục</span>
+          </div>
+          <div id="recurring-list" class="space-y-2"></div>
+        </div>
+
+        <!-- LỊCH SỬ THU - CHI -->
         <div class="bento-card rounded-3xl p-4">
-          <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center justify-between mb-3 gap-2">
             <h3 class="font-extrabold text-slate-800 text-sm">Lịch sử Thu - Chi</h3>
             <select id="filter-category" onchange="renderFinance()" class="text-xs bg-slate-100 border border-slate-200/80 rounded-xl px-2.5 py-1.5 font-bold text-slate-700 outline-none">
               <option value="all">Tất cả giao dịch</option>
@@ -395,28 +426,30 @@
               <option value="Học tập">📚 Học tập</option>
               <option value="Hóa đơn">⚡ Hóa đơn</option>
               <option value="Mua sắm">🛍️ Mua sắm</option>
+              <option value="Lương/Thưởng">💰 Lương/Thưởng</option>
             </select>
           </div>
           <div id="expense-list" class="space-y-2.5"></div>
         </div>
       </section>
 
-      <!-- TAB 3: VIỆC HỌC CỦA CON -->
+      <!-- TAB 3: VIỆC HỌC & LỊCH NHẮC NHỞ -->
       <section id="tab-study" class="hidden space-y-4">
         <div class="flex items-center justify-between">
           <div>
-            <h2 class="font-extrabold text-slate-900 text-lg tracking-tight">Lịch Học Khoa & Khang 🎓</h2>
-            <p class="text-xs text-slate-500 font-medium">Báo thức chuẩn giờ & đọc ghi chú tự động</p>
+            <h2 class="font-extrabold text-slate-900 text-lg tracking-tight">Lịch Học & Nhắc Nhở 🎓</h2>
+            <p class="text-xs text-slate-500 font-medium">Lịch tuần & Nhắc ngày cố định (Dương / Âm lịch)</p>
           </div>
           <button type="button" onclick="openScheduleModal()" class="bg-gradient-to-r from-sky-500 to-indigo-500 text-white px-3.5 py-2.5 rounded-2xl text-xs font-extrabold shadow-md flex items-center gap-1 active:scale-95">
             <i data-lucide="plus" class="w-4 h-4"></i> Thêm lịch
           </button>
         </div>
 
-        <div class="flex gap-2">
-          <button type="button" onclick="setStudentFilter('all')" id="stu-all" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-800 text-white">Tất cả</button>
-          <button type="button" onclick="setStudentFilter('Khoa')" id="stu-Khoa" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-white text-slate-600 border border-slate-200">👦 Anh Khoa</button>
-          <button type="button" onclick="setStudentFilter('Khang')" id="stu-Khang" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-white text-slate-600 border border-slate-200">🧒 Bé Khang</button>
+        <div class="flex gap-2 overflow-x-auto no-scrollbar">
+          <button type="button" onclick="setStudentFilter('all')" id="stu-all" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-800 text-white shrink-0">Tất cả</button>
+          <button type="button" onclick="setStudentFilter('Khoa')" id="stu-Khoa" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-white text-slate-600 border border-slate-200 shrink-0">👦 Anh Khoa</button>
+          <button type="button" onclick="setStudentFilter('Khang')" id="stu-Khang" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-white text-slate-600 border border-slate-200 shrink-0">🧒 Bé Khang</button>
+          <button type="button" onclick="setStudentFilter('Cả nhà')" id="stu-Cả nhà" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-white text-slate-600 border border-slate-200 shrink-0">🏡 Cả nhà</button>
         </div>
 
         <div id="schedule-list" class="space-y-2.5"></div>
@@ -440,7 +473,7 @@
             <h3 class="font-extrabold text-sm flex items-center gap-2">
               <i data-lucide="crown" class="w-5 h-5 text-yellow-200"></i> Bảng Vàng Tích Sao H3K
             </h3>
-            <span class="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">Thi đua cả nhà</span>
+            <span class="text-[10px] font-bold uppercase tracking-wider bg-white/20 px-2.5 py-0.5 rounded-full">Cha/Mẹ duyệt điểm</span>
           </div>
           <div id="star-board" class="relative z-10 grid grid-cols-5 gap-1.5 text-center"></div>
         </div>
@@ -449,7 +482,7 @@
           <div class="flex items-center justify-between mb-3">
             <div>
               <h3 class="font-extrabold text-slate-800 text-sm">Danh sách nhiệm vụ</h3>
-              <p class="text-[11px] text-slate-500">Chạm ô vuông để hoàn thành & nhận sao thưởng</p>
+              <p class="text-[11px] text-slate-500">Đúng hạn +sao • Quá hạn -sao • Cần Cha/Mẹ duyệt</p>
             </div>
             <button type="button" onclick="openTaskModal()" class="bg-gradient-to-r from-teal-600 to-emerald-600 text-white px-3.5 py-2.5 rounded-2xl text-xs font-extrabold shadow-md flex items-center gap-1 active:scale-95">
               <i data-lucide="plus" class="w-4 h-4"></i> Giao việc
@@ -576,6 +609,7 @@
     </div>
   </div>
 
+  <!-- MODAL GIAO DỊCH TÀI CHÍNH (CÓ CHỌN CỐ ĐỊNH HÀNG THÁNG) -->
   <div id="modal-expense" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 modal-pop space-y-3.5 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center">
@@ -594,7 +628,7 @@
         </div>
         <div>
           <label class="text-xs font-bold text-slate-500">Nội dung</label>
-          <input type="text" id="exp-note" placeholder="Ví dụ: Lương tháng, đi siêu thị..." class="w-full mt-1 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm outline-none">
+          <input type="text" id="exp-note" placeholder="Ví dụ: Lương tháng, tiền học phí, tiền mạng..." class="w-full mt-1 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm outline-none">
         </div>
         <div class="grid grid-cols-3 gap-2">
           <div>
@@ -623,6 +657,15 @@
             <input type="date" id="exp-date" class="w-full mt-1 px-2 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-semibold">
           </div>
         </div>
+
+        <label class="flex items-start gap-2.5 p-3 rounded-2xl bg-teal-50/80 border border-teal-200/80 cursor-pointer">
+          <input type="checkbox" id="exp-is-recurring" class="w-4 h-4 mt-0.5 accent-teal-600 rounded shrink-0">
+          <div>
+            <span class="text-xs font-extrabold text-teal-950 block">🔁 Đánh dấu khoản cố định hàng tháng</span>
+            <span class="text-[10px] text-teal-700">Tự động lưu vào danh mục cố định và tự tạo giao dịch mới vào ngày 01 đầu mỗi tháng.</span>
+          </div>
+        </label>
+
         <button type="button" onclick="addExpense()" class="w-full py-3.5 bg-gradient-to-r from-teal-600 to-emerald-600 text-white font-extrabold rounded-2xl shadow-lg active:scale-95">Lưu giao dịch</button>
       </div>
     </div>
@@ -653,27 +696,39 @@
     </div>
   </div>
 
-  <!-- MODAL LỊCH HỌC (BỔ SUNG TÙY CHỌN BÁO 2 LẦN: TRƯỚC GIỜ BẮT ĐẦU & TRƯỚC GIỜ KẾT THÚC) -->
+  <!-- MODAL LỊCH HỌC & NHẮC NHỞ (HỖ TRỢ LỊCH TUẦN + LỊCH 1 NGÀY CỐ ĐỊNH TRONG NĂM DƯƠNG/ÂM LỊCH + NHẮC TRƯỚC 1 NGÀY / 1 TUẦN) -->
   <div id="modal-schedule" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 modal-pop space-y-3.5 max-h-[92vh] overflow-y-auto">
       <div class="flex justify-between items-center">
-        <h3 id="sch-modal-title" class="font-extrabold text-slate-900 text-base">Thêm lịch học mới</h3>
+        <h3 id="sch-modal-title" class="font-extrabold text-slate-900 text-base">Thêm lịch học / Lịch nhắc</h3>
         <button type="button" onclick="closeModal('modal-schedule')" class="w-9 h-9 bg-slate-100 rounded-full flex items-center justify-center text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
       <input type="hidden" id="sch-edit-id">
 
       <div class="space-y-3">
         <div>
-          <label class="text-xs font-bold text-slate-500">Lịch học của con</label>
+          <label class="text-xs font-bold text-slate-500">Đối tượng áp dụng</label>
           <select id="sch-student" class="w-full mt-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-bold text-slate-800">
             <option value="Khoa">👦 Anh Khoa</option>
             <option value="Khang">🧒 Bé Khang</option>
             <option value="Khoa & Khang">👦🧒 Cả Khoa và Khang</option>
+            <option value="Cả nhà">🏡 Cả nhà (Sự kiện / Ngày lễ / Giỗ chạp)</option>
           </select>
         </div>
 
+        <!-- KIỂU LỊCH: LẶP HÀNG TUẦN HOẶC 1 NGÀY CỐ ĐỊNH TRONG NĂM -->
         <div>
-          <label class="text-xs font-bold text-slate-500">Chọn các ngày học trong tuần</label>
+          <label class="text-xs font-bold text-slate-500">Kiểu lịch nhắc</label>
+          <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-2xl mt-1">
+            <button type="button" id="btn-sch-mode-weekly" onclick="setScheduleRepeatMode('weekly')" class="py-2 rounded-xl text-xs font-extrabold bg-sky-600 text-white shadow-xs">📅 Lặp theo tuần</button>
+            <button type="button" id="btn-sch-mode-annual" onclick="setScheduleRepeatMode('annual')" class="py-2 rounded-xl text-xs font-extrabold text-slate-600">🗓️ 1 ngày cố định/năm</button>
+          </div>
+          <input type="hidden" id="sch-repeat-mode" value="weekly">
+        </div>
+
+        <!-- KHỐI CHỌN NGÀY TRONG TUẦN -->
+        <div id="sch-weekly-box">
+          <label class="text-xs font-bold text-slate-500">Chọn các ngày trong tuần</label>
           <div id="multi-day-picker" class="grid grid-cols-7 gap-1.5 mt-1.5">
             <label class="cursor-pointer"><input type="checkbox" value="2" class="peer hidden"><div class="py-2.5 text-center rounded-xl text-xs font-extrabold bg-slate-100 text-slate-600 peer-checked:bg-sky-500 peer-checked:text-white transition">T2</div></label>
             <label class="cursor-pointer"><input type="checkbox" value="3" class="peer hidden"><div class="py-2.5 text-center rounded-xl text-xs font-extrabold bg-slate-100 text-slate-600 peer-checked:bg-sky-500 peer-checked:text-white transition">T3</div></label>
@@ -685,25 +740,49 @@
           </div>
         </div>
 
+        <!-- KHỐI CHỌN 1 NGÀY CỐ ĐỊNH TRONG NĂM (DƯƠNG LỊCH / ÂM LỊCH) -->
+        <div id="sch-annual-box" class="hidden p-3 rounded-2xl bg-amber-50/80 border border-amber-200 space-y-2.5">
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="text-[11px] font-bold text-amber-900">Loại lịch</label>
+              <select id="sch-calendar-type" onchange="updateAnnualPreview()" class="w-full mt-1 px-2.5 py-2 bg-white border border-amber-200 rounded-xl text-xs font-extrabold text-amber-950">
+                <option value="solar">☀️ Dương lịch</option>
+                <option value="lunar">🌙 Âm lịch</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-amber-900">Ngày (1-31)</label>
+              <input type="number" id="sch-annual-day" min="1" max="31" value="15" oninput="updateAnnualPreview()" class="w-full mt-1 px-2.5 py-2 bg-white border border-amber-200 rounded-xl text-xs font-extrabold text-center">
+            </div>
+            <div>
+              <label class="text-[11px] font-bold text-amber-900">Tháng (1-12)</label>
+              <input type="number" id="sch-annual-month" min="1" max="12" value="8" oninput="updateAnnualPreview()" class="w-full mt-1 px-2.5 py-2 bg-white border border-amber-200 rounded-xl text-xs font-extrabold text-center">
+            </div>
+          </div>
+          <p id="sch-annual-preview" class="text-[11px] font-bold text-teal-800 bg-white/90 px-2.5 py-1.5 rounded-xl border border-amber-200/70">
+            📆 Ngày nhắc kế tiếp: Đang tính...
+          </p>
+        </div>
+
         <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label class="text-xs font-bold text-slate-500">Giờ bắt đầu</label>
-            <input type="time" id="sch-start" value="07:30" class="w-full mt-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-bold text-slate-800">
+            <label class="text-xs font-bold text-slate-500">Giờ bắt đầu / Giờ nhắc</label>
+            <input type="time" id="sch-start" value="07:30" oninput="updateAnnualPreview()" class="w-full mt-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-bold text-slate-800">
           </div>
           <div>
-            <label class="text-xs font-bold text-slate-500">Giờ kết thúc</label>
+            <label class="text-xs font-bold text-slate-500">Giờ kết thúc (Tùy chọn)</label>
             <input type="time" id="sch-end" value="09:00" class="w-full mt-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-bold text-slate-800">
           </div>
         </div>
 
         <div>
-          <label class="text-xs font-bold text-slate-500">Tên môn học / Lớp năng khiếu</label>
-          <input type="text" id="sch-subject" placeholder="Ví dụ: Toán nâng cao, Tiếng Anh..." class="w-full mt-1 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm">
+          <label class="text-xs font-bold text-slate-500">Tên môn học / Nội dung nhắc nhở</label>
+          <input type="text" id="sch-subject" placeholder="Ví dụ: Toán nâng cao, Sinh nhật, Ngày giỗ..." class="w-full mt-1 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm">
         </div>
 
         <div>
           <label class="text-xs font-bold text-slate-500">Ghi chú (Nội dung sẽ được đọc khi báo thức)</label>
-          <input type="text" id="sch-note" placeholder="Ví dụ: Đưa đón cổng sau, mang áo thể dục" class="w-full mt-1 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm">
+          <input type="text" id="sch-note" placeholder="Ví dụ: Chuẩn bị hoa quả, đưa đón cổng sau..." class="w-full mt-1 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm">
         </div>
 
         <div class="p-3 rounded-2xl bg-sky-50/80 border border-sky-200/70 space-y-2.5">
@@ -715,16 +794,18 @@
           </div>
           <div class="flex items-center justify-between gap-2 text-xs">
             <span class="text-slate-600 font-medium">Thời gian báo trước:</span>
-            <select id="sch-notify-mins" class="bg-white border border-sky-200 rounded-xl px-2.5 py-1 font-extrabold text-sky-800 outline-none">
+            <select id="sch-notify-mins" onchange="updateAnnualPreview()" class="bg-white border border-sky-200 rounded-xl px-2.5 py-1 font-extrabold text-sky-800 outline-none">
               <option value="0">Đúng giờ (0 phút)</option>
-              <option value="5">5 phút</option>
-              <option value="10">10 phút</option>
-              <option value="15" selected>15 phút</option>
-              <option value="30">30 phút</option>
-              <option value="45">45 phút</option>
+              <option value="5">Trước 5 phút</option>
+              <option value="10">Trước 10 phút</option>
+              <option value="15" selected>Trước 15 phút</option>
+              <option value="30">Trước 30 phút</option>
+              <option value="45">Trước 45 phút</option>
+              <option value="1440">Trước 1 ngày</option>
+              <option value="10080">Trước 1 tuần</option>
             </select>
           </div>
-          <label class="flex items-start gap-2 pt-2 border-t border-sky-200/60 cursor-pointer">
+          <label id="sch-notify-end-wrapper" class="flex items-start gap-2 pt-2 border-t border-sky-200/60 cursor-pointer">
             <input type="checkbox" id="sch-notify-end" class="w-4 h-4 mt-0.5 accent-sky-600 rounded shrink-0">
             <div>
               <span class="text-xs font-extrabold text-sky-950 block">Báo thức 2 lần: trước giờ bắt đầu & trước giờ kết thúc</span>
@@ -740,7 +821,7 @@
           <input type="checkbox" id="sch-add-task" class="w-4 h-4 accent-teal-600 rounded">
         </div>
 
-        <button type="button" onclick="saveSchedule()" class="w-full py-3.5 bg-gradient-to-r from-sky-500 to-indigo-500 text-white font-extrabold rounded-2xl shadow-lg active:scale-95">Lưu lịch học</button>
+        <button type="button" onclick="saveSchedule()" class="w-full py-3.5 bg-gradient-to-r from-sky-500 to-indigo-500 text-white font-extrabold rounded-2xl shadow-lg active:scale-95">Lưu lịch nhắc</button>
       </div>
     </div>
   </div>
@@ -771,7 +852,7 @@
           </div>
           <div>
             <label class="text-xs font-bold text-slate-500">Trạng thái</label>
-            <select id="hw-status" class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-bold">
+            <select id="hw-status" class="w-full mt-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-bold">
               <option value="false">⏳ Chưa hoàn thành</option>
               <option value="true">✅ Đã hoàn thành</option>
             </select>
@@ -782,6 +863,7 @@
     </div>
   </div>
 
+  <!-- MODAL GIAO NHIỆM VỤ (CÓ THỜI GIAN HOÀN THÀNH + CƠ CHẾ DUYỆT & TRỪ ĐIỂM QUÁ HẠN) -->
   <div id="modal-task" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 modal-pop space-y-3.5 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center">
@@ -834,7 +916,7 @@
             </select>
           </div>
           <div>
-            <label class="text-xs font-bold text-slate-500">Thưởng sao</label>
+            <label class="text-xs font-bold text-slate-500">Sao thưởng / phạt quá hạn</label>
             <select id="task-stars" class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm font-bold">
               <option value="1">⭐ 1 Sao</option>
               <option value="2" selected>⭐⭐ 2 Sao</option>
@@ -845,20 +927,23 @@
         </div>
         <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label class="text-xs font-bold text-slate-500">Ngày hoàn thành</label>
+            <label class="text-xs font-bold text-slate-500">Ngày hạn hoàn thành</label>
             <input type="date" id="task-due-date" class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-bold text-slate-800">
           </div>
           <div>
-            <label class="text-xs font-bold text-slate-500">Giờ hoàn thành</label>
+            <label class="text-xs font-bold text-slate-500">Giờ hạn hoàn thành</label>
             <input type="time" id="task-due-time" value="20:00" class="w-full mt-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-bold text-slate-800">
           </div>
+        </div>
+        <div class="p-2.5 rounded-2xl bg-amber-50/80 border border-amber-200/70 text-[11px] text-amber-900 font-medium leading-snug">
+          📌 Hoàn thành <b>trước/đúng hạn</b> và được Cha/Mẹ duyệt sẽ nhận <b>+sao thưởng</b>. Nếu nộp trễ hoặc quá hạn sẽ tính <b>điểm trừ (-sao)</b>. Nhắc trước hạn 1 ngày.
         </div>
         <button type="button" onclick="addTask()" class="w-full py-3.5 bg-gradient-to-r from-teal-600 to-emerald-600 text-white font-extrabold rounded-2xl shadow-lg active:scale-95">Giao nhiệm vụ</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL CẤU HÌNH HỆ THỐNG -->
+  <!-- MODAL CẤU HÌNH HỆ THỐNG (CHỨA NÚT CẬP NHẬT) -->
   <div id="modal-push" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 modal-pop space-y-3.5 max-h-[92vh] overflow-y-auto">
       <div class="flex justify-between items-center">
@@ -874,7 +959,7 @@
           <p class="text-xs font-extrabold text-emerald-950">🚀 Cập nhật ứng dụng trực tuyến</p>
           <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-600 text-white">Bản mới nhất</span>
         </div>
-        <p class="text-[11px] text-slate-600 leading-snug">Bấm nút dưới đây để tải giao diện & tính năng mới mà không cần cài lại tệp APK:</p>
+        <p class="text-[11px] text-slate-600 leading-snug">Bấm nút dưới đây để tải giao diện & tính năng mới nhất về thiết bị:</p>
         <button type="button" onclick="checkAndReloadLatestVersion()" class="w-full py-3 bg-gradient-to-r from-emerald-600 to-teal-600 active:scale-95 text-white font-extrabold rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
           <i data-lucide="download-cloud" class="w-4 h-4"></i> Cập nhật phiên bản mới ngay
         </button>
@@ -898,16 +983,16 @@
 
         <label class="flex items-center justify-between p-2.5 bg-white rounded-xl border border-teal-100 cursor-pointer">
           <div class="pr-2">
-            <p class="text-xs font-extrabold text-slate-800">📅 Báo thức chính xác Lịch học</p>
-            <p class="text-[10px] text-slate-500">Đánh thức đúng từng phút kể cả khi khóa máy</p>
+            <p class="text-xs font-extrabold text-slate-800">📅 Báo thức chính xác Lịch học & Nhắc nhở</p>
+            <p class="text-[10px] text-slate-500">Đánh thức đúng từng mốc kể cả khi khóa máy</p>
           </div>
           <input type="checkbox" id="cfg-notify-schedule" onchange="saveDevicePreferences()" checked class="w-5 h-5 accent-teal-600 rounded shrink-0">
         </label>
 
         <label class="flex items-center justify-between p-2.5 bg-white rounded-xl border border-teal-100 cursor-pointer">
           <div class="pr-2">
-            <p class="text-xs font-extrabold text-slate-800">💬 Nhận thông báo đẩy Tin nhắn</p>
-            <p class="text-[10px] text-slate-500">Kiểm tra & báo ngay mỗi 15 giây</p>
+            <p class="text-xs font-extrabold text-slate-800">💬 Nhận thông báo đẩy Tin nhắn & Nhiệm vụ</p>
+            <p class="text-[10px] text-slate-500">Báo tin nhắn mới & nhắc nhiệm vụ trước hạn 1 ngày</p>
           </div>
           <input type="checkbox" id="cfg-notify-chat" onchange="saveDevicePreferences()" checked class="w-5 h-5 accent-teal-600 rounded shrink-0">
         </label>
@@ -978,10 +1063,170 @@
     const db = getFirestore(app);
 
     const DATA_DOC_REF = doc(db, "family_h3k_data", "main_state");
-    const getTodayISO = () => new Date().toISOString().split('T')[0];
+    const getTodayISO = () => {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    };
 
     const getLocalNotifPlugin = () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
     const getSystemBridgePlugin = () => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.H3kSystemBridge;
+
+    // =========================================================================
+    // THUẬT TOÁN QUY ĐỔI ÂM LỊCH <-> DƯƠNG LỊCH VIỆT NAM (UTC+7)
+    // =========================================================================
+    function jdFromDate(dd, mm, yy) {
+      const a = Math.floor((14 - mm) / 12);
+      const y = yy + 4800 - a;
+      const m = mm + 12 * a - 3;
+      let jd = dd + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400) - 32045;
+      if (jd < 2299161) {
+        jd = dd + Math.floor((153 * m + 2) / 5) + 365 * y + Math.floor(y / 4) - 32083;
+      }
+      return jd;
+    }
+
+    function jdToDate(jd) {
+      let a, b, c;
+      if (jd > 2299160) {
+        a = jd + 32044;
+        b = Math.floor((4 * a + 3) / 146097);
+        c = a - Math.floor((b * 146097) / 4);
+      } else {
+        b = 0;
+        c = jd + 32082;
+      }
+      const d = Math.floor((4 * c + 3) / 1461);
+      const e = c - Math.floor((1461 * d) / 4);
+      const m = Math.floor((5 * e + 2) / 153);
+      const day = e - Math.floor((153 * m + 2) / 5) + 1;
+      const month = m + 3 - 12 * Math.floor(m / 10);
+      const year = b * 100 + d - 4800 + Math.floor(m / 10);
+      return [day, month, year];
+    }
+
+    function getNewMoonDay(k, timeZone) {
+      const T = k / 1236.85;
+      const T2 = T * T;
+      const T3 = T2 * T;
+      const dr = Math.PI / 180;
+      let Jd1 = 2415020.75933 + 29.53058868 * k + 0.0001178 * T2 - 0.000000155 * T3;
+      Jd1 = Jd1 + 0.00033 * Math.sin((166.56 + 132.87 * T - 0.009173 * T2) * dr);
+      const M = 359.2242 + 29.10535608 * k - 0.0000333 * T2 - 0.00000347 * T3;
+      const Mpr = 306.0253 + 385.81691806 * k + 0.0107306 * T2 + 0.00001236 * T3;
+      const F = 21.2964 + 390.67050646 * k - 0.0016528 * T2 - 0.00000239 * T3;
+      let C1 = (0.1734 - 0.000393 * T) * Math.sin(M * dr) + 0.0021 * Math.sin(2 * dr * M);
+      C1 = C1 - 0.4068 * Math.sin(Mpr * dr) + 0.0161 * Math.sin(dr * 2 * Mpr);
+      C1 = C1 - 0.0004 * Math.sin(dr * 3 * Mpr);
+      C1 = C1 + 0.0104 * Math.sin(dr * 2 * F) - 0.0051 * Math.sin(dr * (M + Mpr));
+      C1 = C1 - 0.0074 * Math.sin(dr * (M - Mpr)) + 0.0004 * Math.sin(dr * (2 * F + M));
+      C1 = C1 - 0.0004 * Math.sin(dr * (2 * F - M)) - 0.0006 * Math.sin(dr * (2 * F + Mpr));
+      C1 = C1 + 0.0010 * Math.sin(dr * (2 * F - Mpr)) + 0.0005 * Math.sin(dr * (2 * Mpr + M));
+      let deltat;
+      if (T < -11) {
+        deltat = 0.001 + 0.000839 * T + 0.0002261 * T2 - 0.00000845 * T3 - 0.000000081 * T * T3;
+      } else {
+        deltat = -0.000278 + 0.000265 * T + 0.000262 * T2;
+      }
+      const JdNew = Jd1 + C1 - deltat;
+      return Math.floor(JdNew + 0.5 + timeZone / 24);
+    }
+
+    function getSunLongitude(jdn, timeZone) {
+      const T = (jdn - 2451545.5 - timeZone / 24) / 36525;
+      const T2 = T * T;
+      const dr = Math.PI / 180;
+      const M = 357.52910 + 35999.05030 * T - 0.0001559 * T2 - 0.00000048 * T * T2;
+      const L0 = 280.46645 + 36000.76983 * T + 0.0003032 * T2;
+      let DL = (1.914600 - 0.004817 * T - 0.000014 * T2) * Math.sin(dr * M);
+      DL = DL + (0.019993 - 0.000101 * T) * Math.sin(dr * 2 * M) + 0.000290 * Math.sin(dr * 3 * M);
+      let L = L0 + DL;
+      L = L * dr;
+      L = L - Math.PI * 2 * (Math.floor(L / (Math.PI * 2)));
+      return Math.floor(L / Math.PI * 6);
+    }
+
+    function getLunarMonth11(yy, timeZone) {
+      const off = jdFromDate(31, 12, yy) - 2415021;
+      const k = Math.floor(off / 29.530588853);
+      let nm = getNewMoonDay(k, timeZone);
+      const sunLong = getSunLongitude(nm, timeZone);
+      if (sunLong >= 9) {
+        nm = getNewMoonDay(k - 1, timeZone);
+      }
+      return nm;
+    }
+
+    function getLeapMonthOffset(a11, timeZone) {
+      const k = Math.floor((a11 - 2415021.076998695) / 29.530588853 + 0.5);
+      let last = 0;
+      let i = 1;
+      let arc = getSunLongitude(getNewMoonDay(k + i, timeZone), timeZone);
+      do {
+        last = arc;
+        i++;
+        arc = getSunLongitude(getNewMoonDay(k + i, timeZone), timeZone);
+      } while (arc !== last && i < 14);
+      return i - 1;
+    }
+
+    function convertLunar2Solar(lunarDay, lunarMonth, lunarYear, lunarLeap = 0, timeZone = 7) {
+      let a11, b11;
+      if (lunarMonth < 11) {
+        a11 = getLunarMonth11(lunarYear - 1, timeZone);
+        b11 = getLunarMonth11(lunarYear, timeZone);
+      } else {
+        a11 = getLunarMonth11(lunarYear, timeZone);
+        b11 = getLunarMonth11(lunarYear + 1, timeZone);
+      }
+      const k = Math.floor(0.5 + (a11 - 2415021.076998695) / 29.530588853);
+      let off = lunarMonth - 11;
+      if (off < 0) off += 12;
+      if (b11 - a11 > 365) {
+        const leapOff = getLeapMonthOffset(a11, timeZone);
+        let leapMonth = leapOff - 2;
+        if (leapMonth < 0) leapMonth += 12;
+        if (lunarLeap !== 0 && lunarMonth !== leapMonth) {
+          return [0, 0, 0];
+        } else if (lunarLeap !== 0 || off >= leapOff) {
+          off += 1;
+        }
+      }
+      const monthStart = getNewMoonDay(k + off, timeZone);
+      return jdToDate(monthStart + lunarDay - 1);
+    }
+
+    function resolveNextAnnualSolarDate(day, month, calType, timeHHMM = "07:30", minsBefore = 0) {
+      const now = new Date();
+      const currentYear = now.getFullYear();
+
+      for (let offsetYear = 0; offsetYear <= 2; offsetYear++) {
+        const targetYear = currentYear + offsetYear;
+        let sDay = Number(day);
+        let sMonth = Number(month);
+        let sYear = targetYear;
+
+        if (calType === "lunar") {
+          const [dd, mm, yy] = convertLunar2Solar(sDay, sMonth, targetYear, 0, 7);
+          if (!dd || !mm) continue;
+          sDay = dd;
+          sMonth = mm;
+          sYear = yy;
+        }
+
+        const [hh, min] = String(timeHHMM || "07:30").split(':').map(Number);
+        const eventDate = new Date(sYear, sMonth - 1, sDay, hh || 7, min || 30, 0, 0);
+        const triggerDate = new Date(eventDate.getTime() - Number(minsBefore || 0) * 60000);
+
+        if (triggerDate.getTime() > now.getTime() + 3000) {
+          return { eventDate, triggerDate, solarDay: sDay, solarMonth: sMonth, solarYear: sYear };
+        }
+      }
+      const fallback = new Date(currentYear + 1, Number(month) - 1, Number(day), 7, 30, 0, 0);
+      return { eventDate: fallback, triggerDate: fallback, solarDay: Number(day), solarMonth: Number(month), solarYear: currentYear + 1 };
+    }
 
     let isCloudLoaded = false;
 
@@ -995,7 +1240,6 @@
       }
     }
 
-    // Dự phòng tắt màn hình chờ sau 6 giây nếu mạng chập chờn
     setTimeout(() => {
       if (!isCloudLoaded) {
         hideLoadingOverlay();
@@ -1122,6 +1366,10 @@
       "Khang": { label: "🧒 Bé Khang", title: "Chào Bé Khang 🧒", isParent: false }
     };
 
+    function isCurrentUserParent() {
+      return Boolean((ROLE_META[currentRole] || ROLE_META["Cha"]).isParent);
+    }
+
     function getMemberDisplayName(code) {
       if (code === "Bố" || code === "Cha") return "Cha Kiệt";
       if (code === "Mẹ") return "Mẹ Hằng";
@@ -1244,12 +1492,12 @@
       showToast("🔐 Đã cập nhật mật mã bảo vệ mới cho gia đình!");
     };
 
-    // KHỞI TẠO GIÁ TRỊ TRỐNG / 0 TRƯỚC KHI TẢI TỪ HỆ THỐNG ĐÁM MÂY
     let appState = {
       securityPin: "176956",
       savings: 0,
       savingsGoal: 0,
       expenses: [],
+      recurringExpenses: [],
       schedules: [],
       homeworks: [],
       tasks: [],
@@ -1321,11 +1569,94 @@
       return result.charAt(0).toUpperCase() + result.slice(1) + " đồng";
     }
 
+    // =========================================================================
+    // TỰ ĐỘNG TẠO GIAO DỊCH CỐ ĐỊNH VÀO ĐẦU MỖI THÁNG
+    // =========================================================================
+    async function processMonthlyRecurringTransactions() {
+      if (!Array.isArray(appState.recurringExpenses) || appState.recurringExpenses.length === 0) return;
+      const now = new Date();
+      const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const firstDayISO = `${currentMonthKey}-01`;
+      const firstDayDisplay = `01/${String(now.getMonth() + 1).padStart(2, '0')}/${now.getFullYear()}`;
+
+      let createdCount = 0;
+      appState.recurringExpenses.forEach(rec => {
+        if (rec.active === false) return;
+        if (rec.lastGeneratedMonth === currentMonthKey) return;
+
+        const alreadyExists = (appState.expenses || []).some(
+          e => e.recurringId === rec.id && (e.isoDate || '').startsWith(currentMonthKey)
+        );
+
+        if (!alreadyExists) {
+          appState.expenses.unshift({
+            id: Date.now() + Math.floor(Math.random() * 10000),
+            recurringId: rec.id,
+            type: rec.type || 'expense',
+            amount: Number(rec.amount),
+            note: `${rec.note} (Cố định T${now.getMonth() + 1})`,
+            category: rec.category || 'Khác',
+            who: rec.who || 'Cả nhà',
+            isoDate: firstDayISO,
+            date: firstDayDisplay
+          });
+          createdCount++;
+        }
+        rec.lastGeneratedMonth = currentMonthKey;
+      });
+
+      if (createdCount > 0) {
+        await saveState();
+        showToast(`🔁 Đã tự động ghi nhận ${createdCount} khoản Thu/Chi cố định đầu tháng!`);
+      }
+    }
+
+    // =========================================================================
+    // KIỂM TRA NHẮC NHỞ NHIỆM VỤ SẮP ĐẾN HẠN TRƯỚC 1 NGÀY (24H)
+    // =========================================================================
+    function checkUpcomingTaskReminders() {
+      if (!Array.isArray(appState.tasks) || appState.tasks.length === 0) return;
+      const now = Date.now();
+      const oneDayMs = 24 * 60 * 60 * 1000;
+      const alertedMap = JSON.parse(localStorage.getItem("h3k_task_1d_alerted") || "{}");
+      let updatedAlert = false;
+
+      appState.tasks.forEach(t => {
+        if (t.done || t.pendingApproval || t.approved) return;
+        if (!t.dueDate) return;
+
+        const deadline = getTaskDeadlineMillis(t);
+        if (!deadline) return;
+
+        const timeLeft = deadline - now;
+        if (timeLeft > 0 && timeLeft <= oneDayMs && !alertedMap[t.id]) {
+          alertedMap[t.id] = now;
+          updatedAlert = true;
+
+          const assigneeName = getMemberDisplayName(t.who);
+          const timeText = `${t.dueTime || '20:00'} ngày ${t.dueDate.split('-').reverse().join('/')}`;
+          const title = `⏰ Nhắc nhiệm vụ sắp đến hạn (${assigneeName})`;
+          const body = `Còn dưới 1 ngày để hoàn thành: "${t.title}" (Hạn: ${timeText})`;
+          const speechText = `Nhắc nhở nhiệm vụ của ${assigneeName}. Chỉ còn dưới 1 ngày nữa là đến hạn hoàn thành công việc: ${t.title}, hạn chót lúc ${timeText}.`;
+
+          if (devicePrefs.notifyChat !== false) {
+            fireImmediateDeviceNotification(title, body, speechText);
+          }
+          showToast(body);
+        }
+      });
+
+      if (updatedAlert) {
+        localStorage.setItem("h3k_task_1d_alerted", JSON.stringify(alertedMap));
+      }
+    }
+
     function processRemoteData(data) {
       if (!data) return;
       if (Array.isArray(data.schedules)) {
         data.schedules = data.schedules.map(s => ({
           ...s,
+          repeatMode: s.repeatMode || 'weekly',
           days: Array.isArray(s.days) ? s.days : (s.day ? [String(s.day)] : ["2"])
         }));
       }
@@ -1333,14 +1664,17 @@
         ...appState,
         ...data,
         expenses: Array.isArray(data.expenses) ? data.expenses : [],
+        recurringExpenses: Array.isArray(data.recurringExpenses) ? data.recurringExpenses : [],
         schedules: Array.isArray(data.schedules) ? data.schedules : [],
         homeworks: Array.isArray(data.homeworks) ? data.homeworks : [],
         tasks: Array.isArray(data.tasks) ? data.tasks : [],
         messages: Array.isArray(data.messages) ? data.messages : []
       };
       handleIncomingFamilyMessages(appState.messages);
+      processMonthlyRecurringTransactions();
+      checkUpcomingTaskReminders();
 
-      const currentHash = JSON.stringify(appState.schedules || []) + "|" + String(devicePrefs.notifySchedule);
+      const currentHash = JSON.stringify(appState.schedules || []) + "|" + JSON.stringify(appState.tasks || []) + "|" + String(devicePrefs.notifySchedule);
       if (currentHash !== lastSchedulesHash) {
         lastSchedulesHash = currentHash;
         syncNativeScheduleAlarms();
@@ -1368,6 +1702,7 @@
     }
 
     setInterval(async () => {
+      checkUpcomingTaskReminders();
       try {
         const snap = await getDoc(DATA_DOC_REF);
         if (snap.exists()) processRemoteData(snap.data());
@@ -1377,6 +1712,7 @@
     document.addEventListener("visibilitychange", async () => {
       if (document.visibilityState === "visible") {
         updatePushModalUI();
+        checkUpcomingTaskReminders();
         try {
           const snap = await getDoc(DATA_DOC_REF);
           if (snap.exists()) processRemoteData(snap.data());
@@ -1426,7 +1762,7 @@
 
     async function saveState() {
       renderAll();
-      lastSchedulesHash = JSON.stringify(appState.schedules || []) + "|" + String(devicePrefs.notifySchedule);
+      lastSchedulesHash = JSON.stringify(appState.schedules || []) + "|" + JSON.stringify(appState.tasks || []) + "|" + String(devicePrefs.notifySchedule);
       await syncNativeScheduleAlarms();
       try {
         await setDoc(DATA_DOC_REF, appState);
@@ -1475,7 +1811,15 @@
       return candidate;
     }
 
-    // ĐẶT BÁO THỨC 1 LẦN (TRƯỚC GIỜ BẮT ĐẦU) HOẶC 2 LẦN (TRƯỚC GIỜ BẮT ĐẦU & TRƯỚC GIỜ KẾT THÚC)
+    function formatMinsBeforeLabel(mins) {
+      const m = Number(mins || 0);
+      if (m === 0) return "Đã đến giờ";
+      if (m === 1440) return "Còn 1 ngày nữa";
+      if (m === 10080) return "Còn 1 tuần nữa";
+      if (m % 1440 === 0) return `Còn ${m / 1440} ngày nữa`;
+      return `Còn ${m} phút nữa`;
+    }
+
     async function syncNativeScheduleAlarms() {
       if (isSyncingAlarms) return;
       isSyncingAlarms = true;
@@ -1499,50 +1843,83 @@
           if (!sch.notify || !sch.start) return;
           const minsBefore = Number(sch.notifyMins ?? 15);
           const noteSuffix = sch.note ? ` Lưu ý: ${sch.note}` : '';
+          const timeAdvanceText = formatMinsBeforeLabel(minsBefore);
 
-          // Lần 1: Trước giờ bắt đầu
-          const startTimeText = minsBefore > 0 ? `Còn ${minsBefore} phút nữa đến giờ học` : `Đã đến giờ học`;
-          const startSpeechText = `Nhắc lịch học của ${sch.student || 'con'}. ${startTimeText} môn ${sch.subject}, lúc ${sch.start}.${noteSuffix}`;
-
-          // Lần 2: Trước giờ kết thúc (nếu được tick sch.notifyEnd)
-          const hasEndAlarm = Boolean(sch.notifyEnd && sch.end);
-          const endTimeText = minsBefore > 0 ? `Còn ${minsBefore} phút nữa kết thúc giờ học` : `Đã đến giờ tan học`;
-          const endSpeechText = `Nhắc đón con ${sch.student || ''}. ${endTimeText} môn ${sch.subject}, lúc ${sch.end}.${noteSuffix}`;
-
-          (sch.days || []).forEach(d => {
-            const dayCode = String(d);
-            const dayNum = dayMap[dayCode] || 9;
-
-            // Mốc 1: Giờ bắt đầu
-            const startDate = computeNextLocalAlarmDate(dayCode, sch.start, minsBefore);
-            const startId = (idx + 1) * 1000 + dayNum * 10 + 1;
-            if (!usedIds.has(startId)) {
-              usedIds.add(startId);
+          if (sch.repeatMode === 'annual') {
+            const resolved = resolveNextAnnualSolarDate(sch.annualDay, sch.annualMonth, sch.calendarType || 'solar', sch.start, minsBefore);
+            const calDesc = sch.calendarType === 'lunar'
+              ? `ngày ${sch.annualDay}/${sch.annualMonth} Âm lịch (tức ${resolved.solarDay}/${resolved.solarMonth}/${resolved.solarYear} Dương lịch)`
+              : `ngày ${sch.annualDay}/${sch.annualMonth} Dương lịch`;
+            const annualId = (idx + 1) * 1000 + 88;
+            if (!usedIds.has(annualId)) {
+              usedIds.add(annualId);
               alarmsList.push({
-                id: startId,
-                triggerAtMillis: startDate.getTime(),
-                title: `Nhắc vào học (${sch.student}): ${sch.subject}`,
-                body: `${startTimeText} lúc ${sch.start}.${noteSuffix}`,
-                speechText: startSpeechText
+                id: annualId,
+                triggerAtMillis: resolved.triggerDate.getTime(),
+                title: `Nhắc sự kiện (${sch.student}): ${sch.subject}`,
+                body: `${timeAdvanceText} đến sự kiện ${calDesc} lúc ${sch.start}.${noteSuffix}`,
+                speechText: `Nhắc nhở sự kiện của ${sch.student || 'cả nhà'}. ${timeAdvanceText} là đến ${sch.subject}, vào ${calDesc}, lúc ${sch.start}.${noteSuffix}`
               });
             }
+          } else {
+            const startSpeechText = `Nhắc lịch học của ${sch.student || 'con'}. ${timeAdvanceText} đến giờ học môn ${sch.subject}, lúc ${sch.start}.${noteSuffix}`;
+            const hasEndAlarm = Boolean(sch.notifyEnd && sch.end);
+            const endTimeText = minsBefore > 0 ? `${timeAdvanceText} kết thúc giờ học` : `Đã đến giờ tan học`;
+            const endSpeechText = `Nhắc đón con ${sch.student || ''}. ${endTimeText} môn ${sch.subject}, lúc ${sch.end}.${noteSuffix}`;
 
-            // Mốc 2: Giờ kết thúc (nếu bật)
-            if (hasEndAlarm) {
-              const endDate = computeNextLocalAlarmDate(dayCode, sch.end, minsBefore);
-              const endId = (idx + 1) * 1000 + dayNum * 10 + 2;
-              if (!usedIds.has(endId)) {
-                usedIds.add(endId);
+            (sch.days || []).forEach(d => {
+              const dayCode = String(d);
+              const dayNum = dayMap[dayCode] || 9;
+
+              const startDate = computeNextLocalAlarmDate(dayCode, sch.start, minsBefore);
+              const startId = (idx + 1) * 1000 + dayNum * 10 + 1;
+              if (!usedIds.has(startId)) {
+                usedIds.add(startId);
                 alarmsList.push({
-                  id: endId,
-                  triggerAtMillis: endDate.getTime(),
-                  title: `Nhắc tan học / Đón (${sch.student}): ${sch.subject}`,
-                  body: `${endTimeText} lúc ${sch.end}.${noteSuffix}`,
-                  speechText: endSpeechText
+                  id: startId,
+                  triggerAtMillis: startDate.getTime(),
+                  title: `Nhắc vào học (${sch.student}): ${sch.subject}`,
+                  body: `${timeAdvanceText} đến giờ lúc ${sch.start}.${noteSuffix}`,
+                  speechText: startSpeechText
                 });
               }
-            }
-          });
+
+              if (hasEndAlarm) {
+                const endDate = computeNextLocalAlarmDate(dayCode, sch.end, minsBefore);
+                const endId = (idx + 1) * 1000 + dayNum * 10 + 2;
+                if (!usedIds.has(endId)) {
+                  usedIds.add(endId);
+                  alarmsList.push({
+                    id: endId,
+                    triggerAtMillis: endDate.getTime(),
+                    title: `Nhắc tan học / Đón (${sch.student}): ${sch.subject}`,
+                    body: `${endTimeText} lúc ${sch.end}.${noteSuffix}`,
+                    speechText: endSpeechText
+                  });
+                }
+              }
+            });
+          }
+        });
+
+        const nowMs = Date.now();
+        (appState.tasks || []).forEach((t, idx) => {
+          if (t.done || t.pendingApproval || t.approved || !t.dueDate) return;
+          const deadlineMs = getTaskDeadlineMillis(t);
+          if (!deadlineMs) return;
+          const remind1DayMs = deadlineMs - 24 * 60 * 60 * 1000;
+          if (remind1DayMs > nowMs + 5000) {
+            const taskAlarmId = 900000 + idx;
+            const assigneeName = getMemberDisplayName(t.who);
+            const timeText = `${t.dueTime || '20:00'} ngày ${t.dueDate.split('-').reverse().join('/')}`;
+            alarmsList.push({
+              id: taskAlarmId,
+              triggerAtMillis: remind1DayMs,
+              title: `Nhắc nhiệm vụ trước 1 ngày (${assigneeName})`,
+              body: `Còn 1 ngày nữa đến hạn: ${t.title} (Hạn: ${timeText})`,
+              speechText: `Nhắc nhở nhiệm vụ của ${assigneeName}. Còn 1 ngày nữa là đến hạn hoàn thành công việc: ${t.title}, hạn chót lúc ${timeText}.`
+            });
+          }
         });
 
         scheduledAlarmCount = alarmsList.length;
@@ -1751,6 +2128,8 @@
       document.getElementById('exp-date').value = getTodayISO();
       document.getElementById('exp-amount').value = '';
       document.getElementById('exp-amount-words').innerText = '';
+      document.getElementById('exp-note').value = '';
+      document.getElementById('exp-is-recurring').checked = false;
       setTxType(type);
       openModal('modal-expense');
     };
@@ -1789,21 +2168,69 @@
       const category = document.getElementById('exp-cat').value;
       const who = document.getElementById('exp-who').value;
       const isoDate = document.getElementById('exp-date').value || getTodayISO();
+      const isRecurring = document.getElementById('exp-is-recurring').checked;
+
       if (!amount || amount <= 0) return showToast("Vui lòng nhập số tiền hợp lệ!");
       const [y, m, d] = isoDate.split('-');
-      appState.expenses.unshift({ id: Date.now(), type: currentTxType, amount, note: note || category, category, who, isoDate, date: `${d}/${m}/${y}` });
+      const finalNote = note || category;
+      const txId = Date.now();
+      let recurringId = null;
+
+      if (isRecurring) {
+        recurringId = txId + 10;
+        if (!Array.isArray(appState.recurringExpenses)) appState.recurringExpenses = [];
+        appState.recurringExpenses.unshift({
+          id: recurringId,
+          type: currentTxType,
+          amount,
+          note: finalNote,
+          category,
+          who,
+          active: true,
+          lastGeneratedMonth: isoDate.slice(0, 7)
+        });
+      }
+
+      appState.expenses.unshift({
+        id: txId,
+        recurringId,
+        type: currentTxType,
+        amount,
+        note: finalNote,
+        category,
+        who,
+        isoDate,
+        date: `${d}/${m}/${y}`
+      });
+
       document.getElementById('exp-amount').value = '';
       document.getElementById('exp-amount-words').innerText = '';
       document.getElementById('exp-note').value = '';
+      document.getElementById('exp-is-recurring').checked = false;
       closeModal('modal-expense');
       saveState();
-      showToast(currentTxType === 'income' ? "Đã ghi nhận khoản thu mới! 💰" : "Đã ghi nhận khoản chi tiêu!");
+      showToast(isRecurring ? "Đã lưu giao dịch & thêm vào danh mục cố định hàng tháng! 🔁" : (currentTxType === 'income' ? "Đã ghi nhận khoản thu mới! 💰" : "Đã ghi nhận khoản chi tiêu!"));
     };
 
     window.deleteExpense = function(id) {
       appState.expenses = appState.expenses.filter(e => e.id !== id);
       saveState();
       showToast("Đã xóa giao dịch");
+    };
+
+    window.toggleRecurringItem = function(id) {
+      const rec = (appState.recurringExpenses || []).find(r => r.id === id);
+      if (rec) {
+        rec.active = rec.active === false ? true : false;
+        saveState();
+        showToast(rec.active ? "Đã bật tự động tạo đầu tháng" : "Đã tạm dừng khoản cố định này");
+      }
+    };
+
+    window.deleteRecurringItem = function(id) {
+      appState.recurringExpenses = (appState.recurringExpenses || []).filter(r => r.id !== id);
+      saveState();
+      showToast("Đã xóa khỏi danh mục cố định hàng tháng");
     };
 
     window.updateSavings = function() {
@@ -1820,6 +2247,200 @@
       showToast("Đã cập nhật quỹ tiết kiệm!");
     };
 
+    // =========================================================================
+    // XUẤT FILE EXCEL (.XLSX) ĐẸP, RÕ RÀNG, KHÔNG NHẢY DÒNG / CHE DỮ LIỆU
+    // =========================================================================
+    window.exportFinanceExcel = function() {
+      if (typeof XLSX === 'undefined') {
+        return showToast("⚠️ Thư viện xuất Excel đang tải, vui lòng thử lại sau 2 giây!");
+      }
+      const selectedYear = document.getElementById('chart-year-select').value;
+      const selectedMonth = document.getElementById('export-month-select').value;
+      const prefix = selectedMonth === 'all' ? `${selectedYear}` : `${selectedYear}-${selectedMonth}`;
+      const periodTitle = selectedMonth === 'all' ? `NĂM ${selectedYear}` : `THÁNG ${selectedMonth}/${selectedYear}`;
+
+      const filteredTx = (appState.expenses || [])
+        .filter(e => (e.isoDate || '').startsWith(prefix))
+        .sort((a, b) => (a.isoDate || '').localeCompare(b.isoDate || ''));
+
+      let totalIncome = 0;
+      let totalExpense = 0;
+      filteredTx.forEach(item => {
+        if ((item.type || 'expense') === 'income') totalIncome += Number(item.amount || 0);
+        else totalExpense += Number(item.amount || 0);
+      });
+      const netBalance = totalIncome - totalExpense;
+
+      const wb = XLSX.utils.book_new();
+
+      const wsData = [
+        ["BÁO CÁO QUẢN LÝ TÀI CHÍNH GIA ĐÌNH H3K"],
+        [`Kỳ báo cáo: ${periodTitle}   |   Ngày xuất: ${new Date().toLocaleDateString('vi-VN')}`],
+        [],
+        ["TỔNG HỢP NHANH", "", "TỔNG THU (VNĐ)", "TỔNG CHI (VNĐ)", "CHÊNH LỆCH THU - CHI", "QUỸ TIẾT KIỆM HIỆN TẠI"],
+        ["Số liệu kỳ chọn", "", totalIncome, totalExpense, netBalance, Number(appState.savings || 0)],
+        [],
+        ["STT", "Ngày giao dịch", "Phân loại", "Danh mục", "Nội dung chi tiết", "Thành viên", "Loại khoản", "Số tiền (VNĐ)"]
+      ];
+
+      if (filteredTx.length === 0) {
+        wsData.push(["", "", "", "", "Không có phát sinh giao dịch trong kỳ đã chọn", "", "", 0]);
+      } else {
+        filteredTx.forEach((item, index) => {
+          const isInc = (item.type || 'expense') === 'income';
+          wsData.push([
+            index + 1,
+            item.date || item.isoDate || "",
+            isInc ? "Khoản Thu (+)" : "Khoản Chi (-)",
+            item.category || "Khác",
+            item.note || "",
+            getMemberDisplayName(item.who),
+            item.recurringId ? "Cố định hàng tháng" : "Phát sinh thường",
+            Number(item.amount || 0)
+          ]);
+        });
+      }
+
+      wsData.push([]);
+      wsData.push(["", "", "", "", "TỔNG CỘNG THU NHẬP TRONG KỲ:", "", "", totalIncome]);
+      wsData.push(["", "", "", "", "TỔNG CỘNG CHI TIÊU TRONG KỲ:", "", "", totalExpense]);
+      wsData.push(["", "", "", "", "CÂN ĐỐI DÒNG TIỀN (THU - CHI):", "", "", netBalance]);
+
+      const ws1 = XLSX.utils.aoa_to_sheet(wsData);
+
+      ws1["!merges"] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 7 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 7 } }
+      ];
+
+      ws1["!cols"] = [
+        { wch: 8 },
+        { wch: 18 },
+        { wch: 18 },
+        { wch: 20 },
+        { wch: 44 },
+        { wch: 18 },
+        { wch: 24 },
+        { wch: 24 }
+      ];
+
+      ws1["!rows"] = [
+        { hpt: 28 },
+        { hpt: 20 },
+        { hpt: 12 },
+        { hpt: 24 },
+        { hpt: 24 },
+        { hpt: 12 },
+        { hpt: 26 }
+      ];
+
+      const range = XLSX.utils.decode_range(ws1["!ref"]);
+      for (let R = 4; R <= range.e.r; ++R) {
+        for (let C = 2; C <= 7; ++C) {
+          const cellRef = XLSX.utils.encode_cell({ r: R, c: C });
+          if (ws1[cellRef] && typeof ws1[cellRef].v === "number") {
+            ws1[cellRef].z = "#,##0";
+          }
+        }
+      }
+
+      XLSX.utils.book_append_sheet(wb, ws1, "Bao_Cao_Thu_Chi");
+
+      const recRows = [
+        ["DANH MỤC CÁC KHOẢN THU - CHI CỐ ĐỊNH HÀNG THÁNG"],
+        [],
+        ["STT", "Phân loại", "Danh mục", "Nội dung cố định", "Thành viên", "Số tiền định kỳ (VNĐ)", "Trạng thái"]
+      ];
+      (appState.recurringExpenses || []).forEach((r, idx) => {
+        recRows.push([
+          idx + 1,
+          (r.type || 'expense') === 'income' ? "Khoản Thu (+)" : "Khoản Chi (-)",
+          r.category || "Khác",
+          r.note || "",
+          getMemberDisplayName(r.who),
+          Number(r.amount || 0),
+          r.active === false ? "Đang tạm dừng" : "Đang áp dụng (Ngày 01 hàng tháng)"
+        ]);
+      });
+      if ((appState.recurringExpenses || []).length === 0) {
+        recRows.push(["", "", "", "Chưa thiết lập khoản cố định hàng tháng nào", "", 0, ""]);
+      }
+
+      const ws2 = XLSX.utils.aoa_to_sheet(recRows);
+      ws2["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }];
+      ws2["!cols"] = [
+        { wch: 8 },
+        { wch: 18 },
+        { wch: 20 },
+        { wch: 42 },
+        { wch: 18 },
+        { wch: 24 },
+        { wch: 34 }
+      ];
+      ws2["!rows"] = [{ hpt: 28 }, { hpt: 12 }, { hpt: 25 }];
+      const range2 = XLSX.utils.decode_range(ws2["!ref"]);
+      for (let R = 3; R <= range2.e.r; ++R) {
+        const cellRef = XLSX.utils.encode_cell({ r: R, c: 5 });
+        if (ws2[cellRef] && typeof ws2[cellRef].v === "number") {
+          ws2[cellRef].z = "#,##0";
+        }
+      }
+      XLSX.utils.book_append_sheet(wb, ws2, "Co_Dinh_Hang_Thang");
+
+      const fileName = selectedMonth === 'all'
+        ? `Tai_Chinh_H3K_Nam_${selectedYear}.xlsx`
+        : `Tai_Chinh_H3K_Thang_${selectedMonth}_${selectedYear}.xlsx`;
+
+      XLSX.writeFile(wb, fileName);
+      showToast(`📊 Đã xuất file Excel: ${fileName}`);
+    };
+
+    // =========================================================================
+    // QUẢN LÝ LỊCH HỌC & NHẮC NHỞ (TUẦN + 1 NGÀY CỐ ĐỊNH TRONG NĂM DƯƠNG/ÂM)
+    // =========================================================================
+    window.setScheduleRepeatMode = function(mode) {
+      document.getElementById('sch-repeat-mode').value = mode;
+      const btnWeekly = document.getElementById('btn-sch-mode-weekly');
+      const btnAnnual = document.getElementById('btn-sch-mode-annual');
+      const weeklyBox = document.getElementById('sch-weekly-box');
+      const annualBox = document.getElementById('sch-annual-box');
+      const notifyEndWrap = document.getElementById('sch-notify-end-wrapper');
+
+      if (mode === 'annual') {
+        btnAnnual.className = "py-2 rounded-xl text-xs font-extrabold bg-amber-500 text-white shadow-xs";
+        btnWeekly.className = "py-2 rounded-xl text-xs font-extrabold text-slate-600";
+        weeklyBox.classList.add('hidden');
+        annualBox.classList.remove('hidden');
+        if (notifyEndWrap) notifyEndWrap.classList.add('hidden');
+        updateAnnualPreview();
+      } else {
+        btnWeekly.className = "py-2 rounded-xl text-xs font-extrabold bg-sky-600 text-white shadow-xs";
+        btnAnnual.className = "py-2 rounded-xl text-xs font-extrabold text-slate-600";
+        weeklyBox.classList.remove('hidden');
+        annualBox.classList.add('hidden');
+        if (notifyEndWrap) notifyEndWrap.classList.remove('hidden');
+      }
+    };
+
+    window.updateAnnualPreview = function() {
+      const calType = document.getElementById('sch-calendar-type').value;
+      const d = Math.min(31, Math.max(1, Number(document.getElementById('sch-annual-day').value || 1)));
+      const m = Math.min(12, Math.max(1, Number(document.getElementById('sch-annual-month').value || 1)));
+      const start = document.getElementById('sch-start').value || "07:30";
+      const minsBefore = Number(document.getElementById('sch-notify-mins').value || 0);
+      const resolved = resolveNextAnnualSolarDate(d, m, calType, start, minsBefore);
+
+      const previewEl = document.getElementById('sch-annual-preview');
+      if (previewEl) {
+        const sStr = `${String(resolved.solarDay).padStart(2, '0')}/${String(resolved.solarMonth).padStart(2, '0')}/${resolved.solarYear}`;
+        if (calType === 'lunar') {
+          previewEl.innerText = `🌙 ${d}/${m} Âm lịch ➔ Quy đổi Dương lịch kế tiếp: ${sStr}`;
+        } else {
+          previewEl.innerText = `☀️ Ngày Dương lịch nhắc kế tiếp: ${sStr}`;
+        }
+      }
+    };
+
     window.openScheduleModal = function(editIdsStr = null) {
       const checkboxes = document.querySelectorAll('#multi-day-picker input');
       if (editIdsStr) {
@@ -1828,7 +2449,7 @@
         if (!matchedItems.length) return;
         const first = matchedItems[0];
         const mergedDays = [...new Set(matchedItems.flatMap(s => Array.isArray(s.days) ? s.days : [String(s.day)]))];
-        document.getElementById('sch-modal-title').innerText = "Chỉnh sửa lịch học";
+        document.getElementById('sch-modal-title').innerText = "Chỉnh sửa lịch nhắc";
         document.getElementById('sch-edit-id').value = ids.join(',');
         document.getElementById('sch-student').value = first.student || "Khoa";
         document.getElementById('sch-start').value = first.start || "07:30";
@@ -1839,9 +2460,18 @@
         document.getElementById('sch-notify-mins').value = String(first.notifyMins ?? 15);
         document.getElementById('sch-notify-end').checked = !!first.notifyEnd;
         document.getElementById('sch-add-task').checked = false;
-        checkboxes.forEach(cb => cb.checked = mergedDays.includes(cb.value));
+
+        if (first.repeatMode === 'annual') {
+          document.getElementById('sch-calendar-type').value = first.calendarType || 'solar';
+          document.getElementById('sch-annual-day').value = first.annualDay || 1;
+          document.getElementById('sch-annual-month').value = first.annualMonth || 1;
+          setScheduleRepeatMode('annual');
+        } else {
+          setScheduleRepeatMode('weekly');
+          checkboxes.forEach(cb => cb.checked = mergedDays.includes(cb.value));
+        }
       } else {
-        document.getElementById('sch-modal-title').innerText = "Thêm lịch học mới";
+        document.getElementById('sch-modal-title').innerText = "Thêm lịch học / Lịch nhắc";
         document.getElementById('sch-edit-id').value = "";
         document.getElementById('sch-student').value = (currentRole === "Khang") ? "Khang" : "Khoa";
         document.getElementById('sch-start').value = "07:30";
@@ -1852,6 +2482,10 @@
         document.getElementById('sch-notify-mins').value = "15";
         document.getElementById('sch-notify-end').checked = false;
         document.getElementById('sch-add-task').checked = false;
+        document.getElementById('sch-calendar-type').value = "solar";
+        document.getElementById('sch-annual-day').value = new Date().getDate();
+        document.getElementById('sch-annual-month').value = new Date().getMonth() + 1;
+        setScheduleRepeatMode('weekly');
         checkboxes.forEach(cb => cb.checked = (cb.value === "2"));
       }
       openModal('modal-schedule');
@@ -1859,7 +2493,12 @@
 
     window.saveSchedule = function() {
       const editIdsRaw = document.getElementById('sch-edit-id').value;
+      const repeatMode = document.getElementById('sch-repeat-mode').value || 'weekly';
       const checkedDays = Array.from(document.querySelectorAll('#multi-day-picker input:checked')).map(el => el.value);
+      const calendarType = document.getElementById('sch-calendar-type').value;
+      const annualDay = Math.min(31, Math.max(1, Number(document.getElementById('sch-annual-day').value || 1)));
+      const annualMonth = Math.min(12, Math.max(1, Number(document.getElementById('sch-annual-month').value || 1)));
+
       const student = document.getElementById('sch-student').value;
       const start = document.getElementById('sch-start').value;
       const end = document.getElementById('sch-end').value;
@@ -1867,34 +2506,70 @@
       const note = document.getElementById('sch-note').value.trim();
       const notify = document.getElementById('sch-notify-enable').checked;
       const notifyMins = Number(document.getElementById('sch-notify-mins').value);
-      const notifyEnd = document.getElementById('sch-notify-end').checked;
+      const notifyEnd = repeatMode === 'weekly' ? document.getElementById('sch-notify-end').checked : false;
       const addToTask = document.getElementById('sch-add-task').checked;
 
-      if (!checkedDays.length) return showToast("Vui lòng chọn ít nhất 1 ngày trong tuần!");
-      if (!subject) return showToast("Vui lòng nhập tên môn học!");
-      if (!start || !end) return showToast("Vui lòng chọn giờ bắt đầu và kết thúc!");
+      if (repeatMode === 'weekly' && !checkedDays.length) return showToast("Vui lòng chọn ít nhất 1 ngày trong tuần!");
+      if (!subject) return showToast("Vui lòng nhập tên môn học hoặc nội dung nhắc!");
+      if (!start) return showToast("Vui lòng chọn giờ bắt đầu / giờ nhắc!");
 
       if (editIdsRaw) {
         const oldIds = editIdsRaw.split(',').map(Number);
         appState.schedules = appState.schedules.filter(s => !oldIds.includes(Number(s.id)));
       }
-      appState.schedules.push({ id: Date.now(), student, days: checkedDays, start, end, subject, note, notify, notifyMins, notifyEnd });
+
+      const newSch = {
+        id: Date.now(),
+        repeatMode,
+        student,
+        days: repeatMode === 'weekly' ? checkedDays : [],
+        calendarType: repeatMode === 'annual' ? calendarType : null,
+        annualDay: repeatMode === 'annual' ? annualDay : null,
+        annualMonth: repeatMode === 'annual' ? annualMonth : null,
+        start,
+        end,
+        subject,
+        note,
+        notify,
+        notifyMins,
+        notifyEnd
+      };
+      appState.schedules.push(newSch);
 
       if (addToTask) {
-        const dayText = formatDaysBadges(checkedDays);
-        const assignee = student === 'Khang' ? 'Khang' : 'Khoa';
-        appState.tasks.unshift({ id: Date.now() + 1, title: `Đi học ${subject} (${dayText} • ${start}-${end})`, who: assignee, stars: 2, done: false });
+        let whenText = "";
+        let dueDateForTask = getTodayISO();
+        if (repeatMode === 'annual') {
+          const resolved = resolveNextAnnualSolarDate(annualDay, annualMonth, calendarType, start, 0);
+          dueDateForTask = `${resolved.solarYear}-${String(resolved.solarMonth).padStart(2, '0')}-${String(resolved.solarDay).padStart(2, '0')}`;
+          whenText = `${annualDay}/${annualMonth} ${calendarType === 'lunar' ? 'ÂL' : 'DL'} • ${start}`;
+        } else {
+          whenText = `${formatDaysBadges(checkedDays)} • ${start}${end ? '-' + end : ''}`;
+        }
+        const assignee = student === 'Khang' ? 'Khang' : (student === 'Cả nhà' ? 'Cả nhà' : 'Khoa');
+        appState.tasks.unshift({
+          id: Date.now() + 1,
+          title: `${subject} (${whenText})`,
+          who: assignee,
+          stars: 2,
+          dueDate: dueDateForTask,
+          dueTime: start,
+          done: false,
+          pendingApproval: false,
+          approved: false,
+          isOverduePenalty: false
+        });
       }
       closeModal('modal-schedule');
       saveState();
-      showToast(notifyEnd ? "Đã lưu lịch & đặt báo thức 2 lần (vào học & tan học)! ⏰" : "Đã lưu lịch học & đặt báo thức chuẩn giờ! ⏰");
+      showToast("Đã lưu lịch & cài đặt báo thức tự động! ⏰");
     };
 
     window.deleteScheduleGroup = function(idsStr) {
       const ids = String(idsStr).split(',').map(Number);
       appState.schedules = appState.schedules.filter(s => !ids.includes(Number(s.id)));
       saveState();
-      showToast("Đã xóa lịch học");
+      showToast("Đã xóa lịch nhắc");
     };
 
     window.openHomeworkModal = function(editId = null) {
@@ -1958,6 +2633,24 @@
       showToast("Đã xóa bài tập");
     };
 
+    // =========================================================================
+    // NHIỆM VỤ GIA ĐÌNH: THỜI GIAN HOÀN THÀNH + CHỜ CHA/MẸ DUYỆT + TRỪ ĐIỂM QUÁ HẠN
+    // =========================================================================
+    function getTaskDeadlineMillis(t) {
+      if (!t || !t.dueDate) return null;
+      const [y, m, d] = String(t.dueDate).split('-').map(Number);
+      const [hh, mm] = String(t.dueTime || '23:59').split(':').map(Number);
+      if (!y || !m || !d) return null;
+      return new Date(y, m - 1, d, hh || 23, mm || 59, 59, 999).getTime();
+    }
+
+    function isTaskCurrentlyOverdue(t) {
+      const deadline = getTaskDeadlineMillis(t);
+      if (!deadline) return false;
+      if (t.completedAt) return Number(t.completedAt) > deadline;
+      return Date.now() > deadline;
+    }
+
     window.openTaskModal = function() {
       document.getElementById('task-preset').value = "";
       document.getElementById('task-title').value = "";
@@ -1979,9 +2672,21 @@
       const who = document.getElementById('task-who').value;
       const stars = Number(document.getElementById('task-stars').value);
       const dueDate = document.getElementById('task-due-date').value || getTodayISO();
-      const dueTime = document.getElementById('task-due-time').value || "";
+      const dueTime = document.getElementById('task-due-time').value || "20:00";
       if (!title) return showToast("Vui lòng nhập hoặc chọn tên nhiệm vụ!");
-      appState.tasks.unshift({ id: Date.now(), title, who, stars, dueDate, dueTime, done: false });
+      appState.tasks.unshift({
+        id: Date.now(),
+        title,
+        who,
+        stars,
+        dueDate,
+        dueTime,
+        done: false,
+        pendingApproval: false,
+        approved: false,
+        completedAt: null,
+        awardedStars: 0
+      });
       document.getElementById('task-title').value = '';
       closeModal('modal-task');
       saveState();
@@ -1990,14 +2695,68 @@
 
     window.toggleTask = function(id) {
       const task = appState.tasks.find(t => t.id === id);
-      if (task) {
-        task.done = !task.done;
-        if (task.done && typeof confetti === 'function') {
-          confetti({ particleCount: 70, spread: 65, origin: { y: 0.7 } });
-          showToast(`Tuyệt vời! ${getMemberDisplayName(task.who)} nhận được +${task.stars} ⭐`);
+      if (!task) return;
+
+      if (task.approved) {
+        if (!isCurrentUserParent()) {
+          return showToast("🔒 Nhiệm vụ này đã được Cha/Mẹ duyệt điểm!");
         }
+        task.approved = false;
+        task.pendingApproval = false;
+        task.done = false;
+        task.completedAt = null;
+        task.awardedStars = 0;
+        saveState();
+        showToast("Đã hoàn tác trạng thái duyệt nhiệm vụ.");
+        return;
+      }
+
+      if (!task.pendingApproval && !task.done) {
+        task.pendingApproval = true;
+        task.done = true;
+        task.completedAt = Date.now();
+        const late = isTaskCurrentlyOverdue(task);
+        saveState();
+        if (late) {
+          showToast(`⚠️ Đã báo xong nhưng bị quá hạn! Chờ Cha Kiệt / Mẹ Hằng duyệt.`);
+        } else {
+          showToast(`⏳ Tuyệt vời! Đã gửi yêu cầu chờ Cha Kiệt / Mẹ Hằng duyệt điểm!`);
+        }
+      } else {
+        task.pendingApproval = false;
+        task.done = false;
+        task.completedAt = null;
+        saveState();
+        showToast("Đã chuyển lại trạng thái chưa hoàn thành.");
+      }
+    };
+
+    window.approveTaskByParent = function(id, forcePenalty = false) {
+      if (!isCurrentUserParent()) {
+        return showToast("🔒 Chỉ Cha Kiệt hoặc Mẹ Hằng mới có quyền duyệt tính điểm!");
+      }
+      const task = appState.tasks.find(t => t.id === id);
+      if (!task) return;
+
+      const baseStars = Math.abs(Number(task.stars || 1));
+      const overdue = forcePenalty || isTaskCurrentlyOverdue(task);
+      const finalDelta = overdue ? -baseStars : baseStars;
+
+      task.done = true;
+      task.pendingApproval = false;
+      task.approved = true;
+      task.awardedStars = finalDelta;
+      if (!task.completedAt) task.completedAt = Date.now();
+
+      if (!overdue && typeof confetti === 'function') {
+        confetti({ particleCount: 75, spread: 65, origin: { y: 0.7 } });
       }
       saveState();
+      if (overdue) {
+        showToast(`⚠️ Đã chốt quá hạn: ${getMemberDisplayName(task.who)} bị trừ ${baseStars} ⭐`);
+      } else {
+        showToast(`✅ Đã duyệt: ${getMemberDisplayName(task.who)} nhận được +${baseStars} ⭐`);
+      }
     };
 
     window.deleteTask = function(id) {
@@ -2011,20 +2770,44 @@
       return sorted.map(d => d === "CN" ? "CN" : "T" + d).join(" ");
     }
 
+    function calculateMemberApprovedStars(memberCode) {
+      return (appState.tasks || []).reduce((sum, t) => {
+        if (t.who !== memberCode) return sum;
+        if (t.approved) {
+          return sum + Number(t.awardedStars !== undefined ? t.awardedStars : t.stars || 0);
+        }
+        if (!t.done && !t.pendingApproval && isTaskCurrentlyOverdue(t)) {
+          return sum - Math.abs(Number(t.stars || 0));
+        }
+        return sum;
+      }, 0);
+    }
+
     function renderAll() {
       const now = new Date();
       const hr = now.getHours();
       document.getElementById('greeting-time').innerText = hr < 12 ? "Chào buổi sáng ☀️" : hr < 18 ? "Chào buổi chiều 🌤️" : "Chào buổi tối 🌙";
       document.getElementById('today-date').innerText = now.toLocaleDateString('vi-VN', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
 
-      const currentMonthPrefix = now.toISOString().slice(0, 7);
+      const currentMonthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
       const monthExpense = appState.expenses
         .filter(e => (e.type || 'expense') === 'expense' && (e.isoDate || '').startsWith(currentMonthPrefix))
         .reduce((sum, e) => sum + Number(e.amount), 0);
 
       const todayCode = String(now.getDay() === 0 ? "CN" : now.getDay() + 1);
-      const todayClasses = appState.schedules.filter(s => (s.days || [String(s.day)]).includes(todayCode));
-      const pendingTasks = appState.tasks.filter(t => !t.done);
+      const todayDayNum = now.getDate();
+      const todayMonthNum = now.getMonth() + 1;
+      const todayYearNum = now.getFullYear();
+
+      const todayClasses = appState.schedules.filter(s => {
+        if (s.repeatMode === 'annual') {
+          const res = resolveNextAnnualSolarDate(s.annualDay, s.annualMonth, s.calendarType || 'solar', s.start || '07:30', 0);
+          return res.solarDay === todayDayNum && res.solarMonth === todayMonthNum && res.solarYear === todayYearNum;
+        }
+        return (s.days || [String(s.day)]).includes(todayCode);
+      });
+
+      const pendingTasks = appState.tasks.filter(t => !t.approved);
       const goalVal = Number(appState.savingsGoal || 0);
       const pct = goalVal > 0 ? Math.min(100, Math.round((Number(appState.savings || 0) / goalVal) * 100)) : 0;
 
@@ -2032,7 +2815,7 @@
       document.getElementById('hero-sav-bar').style.width = pct + '%';
       document.getElementById('dash-savings').innerText = formatVND(appState.savings);
       document.getElementById('dash-expense').innerText = formatVND(monthExpense);
-      document.getElementById('dash-classes').innerText = `${todayClasses.length} môn`;
+      document.getElementById('dash-classes').innerText = `${todayClasses.length} lịch`;
 
       const msgs = appState.messages || [];
       if (msgs.length > 0) {
@@ -2043,7 +2826,7 @@
       }
 
       const targetKid = currentRole === "Khang" ? "Khang" : "Khoa";
-      const kidStars = appState.tasks.filter(t => t.done && t.who === targetKid).reduce((s, t) => s + Number(t.stars), 0);
+      const kidStars = calculateMemberApprovedStars(targetKid);
       const kidHwCount = appState.homeworks.filter(h => !h.done && (h.student || '').includes(targetKid)).length;
       document.getElementById('dash-kid-stars').innerText = `${kidStars} ⭐`;
       document.getElementById('dash-kid-hw').innerText = `${kidHwCount} bài`;
@@ -2054,7 +2837,7 @@
           <div class="w-8 h-8 rounded-xl bg-sky-500 text-white flex items-center justify-center shrink-0"><i data-lucide="book-open" class="w-4 h-4"></i></div>
           <div class="min-w-0 flex-1">
             <p class="text-xs font-extrabold text-slate-800 truncate">[${c.student || 'Con'}] ${c.subject}</p>
-            <p class="text-[11px] text-sky-700 font-medium">${c.start || ''} - ${c.end || ''} ${c.notify ? (c.notifyEnd ? '⏰×2' : '⏰') : ''}</p>
+            <p class="text-[11px] text-sky-700 font-medium">${c.start || ''} ${c.end ? '- ' + c.end : ''} ${c.notify ? (c.notifyEnd ? '⏰×2' : '⏰') : ''}</p>
           </div>
         </div>
       `));
@@ -2067,15 +2850,18 @@
           </div>
         </div>
       `));
-      pendingTasks.slice(0, 2).forEach(t => hl.push(`
-        <div class="flex items-center gap-3 p-3 rounded-2xl bg-teal-50/80 border border-teal-100">
-          <div class="w-8 h-8 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0"><i data-lucide="star" class="w-4 h-4"></i></div>
-          <div class="min-w-0 flex-1">
-            <p class="text-xs font-extrabold text-slate-800 truncate">${t.title}</p>
-            <p class="text-[11px] text-teal-700 font-medium">${getMemberDisplayName(t.who)} • +${t.stars} sao ${(t.dueDate || t.dueTime) ? `• Hạn: ${t.dueTime ? t.dueTime + ' ' : ''}${t.dueDate ? t.dueDate.split('-').reverse().join('/') : ''}` : ''}</p>
+      pendingTasks.slice(0, 3).forEach(t => {
+        const overdue = isTaskCurrentlyOverdue(t);
+        hl.push(`
+          <div class="flex items-center gap-3 p-3 rounded-2xl ${overdue ? 'bg-rose-50/80 border-rose-200' : 'bg-teal-50/80 border-teal-100'} border">
+            <div class="w-8 h-8 rounded-xl ${overdue ? 'bg-rose-600' : 'bg-teal-600'} text-white flex items-center justify-center shrink-0"><i data-lucide="star" class="w-4 h-4"></i></div>
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-extrabold text-slate-800 truncate">${t.title}</p>
+              <p class="text-[11px] ${overdue ? 'text-rose-700' : 'text-teal-700'} font-medium">${getMemberDisplayName(t.who)} • ${overdue ? `Quá hạn (-${t.stars}⭐)` : `+${t.stars} sao`} ${(t.dueDate || t.dueTime) ? `• Hạn: ${t.dueTime ? t.dueTime + ' ' : ''}${t.dueDate ? t.dueDate.split('-').reverse().join('/') : ''}` : ''}</p>
+            </div>
           </div>
-        </div>
-      `));
+        `);
+      });
       document.getElementById('dash-highlights').innerHTML = hl.length ? hl.join('') : `<p class="text-xs text-slate-400 text-center py-3">Chưa có lịch trình hoặc nhắc nhở nào hôm nay.</p>`;
 
       renderFinance();
@@ -2101,7 +2887,7 @@
         return `
           <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
             <span class="text-[10px] font-bold text-slate-400 mb-0.5 px-1">${icons[m.sender] || '💬'} ${getMemberDisplayName(m.sender)} • ${m.time || ''}</span>
-            <div onclick="speakVietnameseText('${String(m.text).replace(/'/g, "\\'")}')" class="cursor-pointer max-w-[84%] px-3.5 py-2.5 rounded-2xl text-xs font-semibold leading-relaxed ${isMe ? 'bg-violet-600 text-white rounded-br-sm' : 'bg-slate-100 text-slate-800 rounded-bl-sm'}">
+            <div onclick="speakVietnameseText('${String(m.text).replace(/'/g, "\'")}')" class="cursor-pointer max-w-[84%] px-3.5 py-2.5 rounded-2xl text-xs font-semibold leading-relaxed ${isMe ? 'bg-violet-600 text-white rounded-br-sm' : 'bg-slate-100 text-slate-800 rounded-bl-sm'}">
               ${m.text}
             </div>
           </div>
@@ -2119,8 +2905,49 @@
       document.getElementById('fin-savings-bar').style.width = pct + '%';
 
       const catIcons = { "Ăn uống": "🍜", "Học tập": "📚", "Hóa đơn": "⚡", "Mua sắm": "🛍️", "Lương/Thưởng": "💰", "Khác": "📦" };
+
+      const recList = appState.recurringExpenses || [];
+      const recBadge = document.getElementById('recurring-count-badge');
+      if (recBadge) recBadge.innerText = `${recList.length} mục`;
+      const recContainer = document.getElementById('recurring-list');
+      if (recContainer) {
+        recContainer.innerHTML = recList.length ? recList.map(r => {
+          const isInc = (r.type || 'expense') === 'income';
+          const isActive = r.active !== false;
+          return `
+            <div class="flex items-center justify-between p-2.5 rounded-2xl bg-white border ${isActive ? 'border-teal-200/80' : 'border-slate-200 opacity-60'}">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl ${isInc ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'} flex items-center justify-center text-base shrink-0">
+                  ${catIcons[r.category] || (isInc ? "💰" : "💸")}
+                </div>
+                <div class="min-w-0">
+                  <p class="text-xs font-extrabold text-slate-800 truncate">${r.note}</p>
+                  <p class="text-[10px] text-slate-500 font-semibold">${getMemberDisplayName(r.who)} • ${isActive ? 'Tự tạo ngày 01 hàng tháng' : 'Đang tạm dừng'}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <span class="text-xs font-extrabold ${isInc ? 'text-emerald-600' : 'text-rose-600'}">
+                  ${isInc ? '+' : '-'}${formatVND(r.amount)}
+                </span>
+                <button type="button" onclick="toggleRecurringItem(${r.id})" title="Bật/Tắt tự động" class="p-1.5 rounded-lg bg-slate-100 text-slate-600 active:scale-95">
+                  <i data-lucide="${isActive ? 'pause' : 'play'}" class="w-3.5 h-3.5"></i>
+                </button>
+                <button type="button" onclick="deleteRecurringItem(${r.id})" title="Xóa mẫu cố định" class="p-1.5 text-slate-300 active:text-rose-500">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('') : `<p class="text-[11px] text-center text-slate-400 py-2">Chưa có khoản Thu/Chi cố định hàng tháng. Tick chọn "Đánh dấu khoản cố định hàng tháng" khi thêm giao dịch.</p>`;
+      }
+
       const filter = document.getElementById('filter-category').value;
+      const selectedYear = document.getElementById('chart-year-select').value;
+      const selectedMonth = document.getElementById('export-month-select').value;
+      const datePrefix = selectedMonth === 'all' ? `${selectedYear}` : `${selectedYear}-${selectedMonth}`;
+
       const list = appState.expenses.filter(e => {
+        if (datePrefix && !(e.isoDate || '').startsWith(datePrefix)) return false;
         const txType = e.type || 'expense';
         if (filter === 'all') return true;
         if (filter === 'income' || filter === 'expense') return txType === filter;
@@ -2137,7 +2964,7 @@
               </div>
               <div class="min-w-0">
                 <p class="text-sm font-bold text-slate-800 truncate">${e.note}</p>
-                <p class="text-[11px] text-slate-500 font-medium">${getMemberDisplayName(e.who)} • ${e.date}</p>
+                <p class="text-[11px] text-slate-500 font-medium">${getMemberDisplayName(e.who)} • ${e.date} ${e.recurringId ? '• 🔁 Cố định' : ''}</p>
               </div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
@@ -2148,7 +2975,7 @@
             </div>
           </div>
         `;
-      }).join('') : `<p class="text-xs text-center text-slate-400 py-5">Chưa có giao dịch nào.</p>`;
+      }).join('') : `<p class="text-xs text-center text-slate-400 py-5">Chưa có giao dịch nào trong kỳ đang chọn.</p>`;
     }
 
     window.renderAnnualChart = function() {
@@ -2198,11 +3025,12 @@
 
     window.setStudentFilter = function(stu) {
       studentFilter = stu;
-      ['all', 'Khoa', 'Khang'].forEach(k => {
+      ['all', 'Khoa', 'Khang', 'Cả nhà'].forEach(k => {
         const el = document.getElementById('stu-' + k);
+        if (!el) return;
         el.className = k === stu
-          ? "px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-800 text-white"
-          : "px-3.5 py-2 rounded-xl text-xs font-extrabold bg-white text-slate-600 border border-slate-200";
+          ? "px-3.5 py-2 rounded-xl text-xs font-extrabold bg-slate-800 text-white shrink-0"
+          : "px-3.5 py-2 rounded-xl text-xs font-extrabold bg-white text-slate-600 border border-slate-200 shrink-0";
       });
       renderStudy();
       if (window.lucide) window.lucide.createIcons();
@@ -2213,6 +3041,10 @@
       const groupedMap = new Map();
 
       filtered.forEach(s => {
+        if (s.repeatMode === 'annual') {
+          groupedMap.set(`annual_${s.id}`, { ...s, ids: [s.id] });
+          return;
+        }
         const key = `${s.student || 'Khoa'}|${s.start || ''}|${s.end || ''}|${(s.subject || '').trim().toLowerCase()}`;
         const itemDays = Array.isArray(s.days) ? s.days : [String(s.day || '2')];
         if (!groupedMap.has(key)) {
@@ -2228,11 +3060,30 @@
       const groupedList = Array.from(groupedMap.values()).sort((a, b) => (a.start || '').localeCompare(b.start || ''));
 
       document.getElementById('schedule-list').innerHTML = groupedList.length ? groupedList.map(s => {
-        const daysLabel = formatDaysBadges(s.days);
         const idsParam = s.ids.join(',');
+        const advLabel = formatMinsBeforeLabel(s.notifyMins ?? 15);
+        let dateBadgeHtml = "";
+        let subSolarHtml = "";
+
+        if (s.repeatMode === 'annual') {
+          const isLunar = s.calendarType === 'lunar';
+          const resolved = resolveNextAnnualSolarDate(s.annualDay, s.annualMonth, s.calendarType || 'solar', s.start || '07:30', 0);
+          const sStr = `${String(resolved.solarDay).padStart(2, '0')}/${String(resolved.solarMonth).padStart(2, '0')}/${resolved.solarYear}`;
+          dateBadgeHtml = `<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${isLunar ? 'bg-purple-100 text-purple-800' : 'bg-amber-100 text-amber-800'}">
+            ${isLunar ? `🌙 ${s.annualDay}/${s.annualMonth} Âm lịch` : `☀️ ${s.annualDay}/${s.annualMonth} Dương lịch`}
+          </span>`;
+          if (isLunar) {
+            subSolarHtml = `<p class="text-[10px] text-purple-700 font-bold mt-0.5">➔ Quy đổi Dương lịch: ${sStr}</p>`;
+          }
+        } else {
+          const daysLabel = formatDaysBadges(s.days);
+          dateBadgeHtml = `<span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-100 text-amber-800">📅 ${daysLabel}</span>`;
+        }
+
         const alarmDesc = s.notifyEnd
-          ? `Báo 2 lần: trước vào học & tan học ${s.notifyMins ?? 15}p`
-          : `Báo thức trước ${s.notifyMins ?? 15}p & đọc ghi chú`;
+          ? `Báo 2 lần: trước vào học & tan học (${advLabel})`
+          : `Báo thức (${advLabel}) & đọc ghi chú`;
+
         return `
           <div class="bento-card p-3.5 rounded-2xl flex items-start justify-between gap-2">
             <div class="flex items-start gap-3 min-w-0 flex-1">
@@ -2242,14 +3093,13 @@
               </div>
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${s.student === 'Khang' ? 'bg-lime-100 text-lime-800' : 'bg-indigo-100 text-indigo-800'}">
+                  <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold ${s.student === 'Khang' ? 'bg-lime-100 text-lime-800' : (s.student === 'Cả nhà' ? 'bg-rose-100 text-rose-800' : 'bg-indigo-100 text-indigo-800')}">
                     ${s.student || 'Khoa'}
                   </span>
-                  <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-100 text-amber-800">
-                    📅 ${daysLabel}
-                  </span>
+                  ${dateBadgeHtml}
                 </div>
                 <h4 class="font-extrabold text-slate-800 text-sm mt-1">${s.subject}</h4>
+                ${subSolarHtml}
                 ${s.note ? `<p class="text-xs text-slate-500 mt-0.5">📝 ${s.note}</p>` : ''}
                 ${s.notify ? `<p class="text-[10px] text-teal-600 font-bold mt-1 flex items-center gap-1"><i data-lucide="alarm-clock" class="w-3 h-3 shrink-0"></i> ${alarmDesc}</p>` : ''}
               </div>
@@ -2260,7 +3110,7 @@
             </div>
           </div>
         `;
-      }).join('') : `<div class="bento-card p-6 rounded-3xl text-center text-xs text-slate-400">Chưa có lịch học nào được tạo 🎈</div>`;
+      }).join('') : `<div class="bento-card p-6 rounded-3xl text-center text-xs text-slate-400">Chưa có lịch học hoặc nhắc nhở nào được tạo 🎈</div>`;
 
       const hwList = appState.homeworks.filter(h => studentFilter === 'all' || (h.student || '').includes(studentFilter));
       document.getElementById('homework-list').innerHTML = hwList.length ? hwList.map(h => `
@@ -2297,31 +3147,88 @@
         { name: "Cả nhà", label: "Cả nhà", icon: "🏡" }
       ];
       document.getElementById('star-board').innerHTML = members.map(m => {
-        const stars = appState.tasks.filter(t => t.done && t.who === m.name).reduce((s, t) => s + Number(t.stars), 0);
+        const stars = calculateMemberApprovedStars(m.name);
         return `
           <div class="bg-white/20 backdrop-blur-md border border-white/20 rounded-2xl py-2 px-1">
             <div class="text-sm">${m.icon}</div>
             <p class="text-[10px] font-bold mt-0.5 truncate">${m.label}</p>
-            <p class="text-[11px] font-extrabold text-yellow-200 mt-0.5">${stars}⭐</p>
+            <p class="text-[11px] font-extrabold ${stars < 0 ? 'text-rose-200' : 'text-yellow-200'} mt-0.5">${stars}⭐</p>
           </div>
         `;
       }).join('');
 
-      document.getElementById('task-list').innerHTML = appState.tasks.length ? appState.tasks.map(t => `
-        <div class="flex items-center justify-between p-3.5 rounded-2xl border transition ${t.done ? 'bg-slate-50 border-slate-100 opacity-60' : 'bg-white border-slate-200/80 shadow-xs'}">
-          <div onclick="toggleTask(${t.id})" class="flex items-center gap-3 cursor-pointer flex-1">
-            <input type="checkbox" ${t.done ? 'checked' : ''} class="w-4 h-4 accent-teal-600 rounded pointer-events-none">
-            <div>
-              <p class="text-sm font-bold ${t.done ? 'line-through text-slate-400' : 'text-slate-800'}">${t.title}</p>
-              <div class="flex flex-wrap items-center gap-1.5 mt-1">
-                <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-lg bg-teal-50 text-teal-700">${getMemberDisplayName(t.who)} • +${t.stars} ⭐</span>
-                ${(t.dueDate || t.dueTime) ? `<span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200/60">⏰ Hạn: ${t.dueTime ? t.dueTime + ' ' : ''}${t.dueDate ? t.dueDate.split('-').reverse().join('/') : ''}</span>` : ''}
+      const parentUser = isCurrentUserParent();
+
+      document.getElementById('task-list').innerHTML = appState.tasks.length ? appState.tasks.map(t => {
+        const overdue = isTaskCurrentlyOverdue(t);
+        const isApproved = Boolean(t.approved);
+        const isPending = Boolean(t.pendingApproval && !isApproved);
+        const baseStars = Math.abs(Number(t.stars || 1));
+
+        let statusBadge = "";
+        let cardStyle = "bg-white border-slate-200/80 shadow-xs";
+        let approveButtons = "";
+
+        if (isApproved) {
+          const delta = Number(t.awardedStars !== undefined ? t.awardedStars : baseStars);
+          if (delta < 0) {
+            cardStyle = "bg-rose-50/60 border-rose-200 opacity-85";
+            statusBadge = `<span class="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-rose-100 text-rose-800">⚠️ Quá hạn (${delta}⭐)</span>`;
+          } else {
+            cardStyle = "bg-emerald-50/50 border-emerald-200 opacity-80";
+            statusBadge = `<span class="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800">✅ Đã duyệt (+${delta}⭐)</span>`;
+          }
+        } else if (isPending) {
+          cardStyle = "bg-amber-50/70 border-amber-300 shadow-xs";
+          statusBadge = overdue
+            ? `<span class="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-rose-100 text-rose-800">⏳ Chờ duyệt (Nộp trễ -${baseStars}⭐)</span>`
+            : `<span class="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-amber-100 text-amber-800">⏳ Chờ Cha/Mẹ duyệt (+${baseStars}⭐)</span>`;
+
+          if (parentUser) {
+            approveButtons = `
+              <button type="button" onclick="approveTaskByParent(${t.id}, false)" class="px-2.5 py-1.5 rounded-xl ${overdue ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white'} text-[11px] font-extrabold shadow-xs active:scale-95">
+                ${overdue ? `Duyệt trừ ${baseStars}⭐` : `Duyệt +${baseStars}⭐`}
+              </button>
+            `;
+          }
+        } else {
+          if (overdue) {
+            cardStyle = "bg-rose-50/50 border-rose-200";
+            statusBadge = `<span class="inline-flex items-center gap-1 text-[10px] font-extrabold px-2 py-0.5 rounded-lg bg-rose-100 text-rose-700">🚨 Đang quá hạn (Sẽ trừ ${baseStars}⭐)</span>`;
+            if (parentUser) {
+              approveButtons = `
+                <button type="button" onclick="approveTaskByParent(${t.id}, true)" class="px-2.5 py-1.5 rounded-xl bg-rose-600 text-white text-[11px] font-extrabold shadow-xs active:scale-95">
+                  Chốt -${baseStars}⭐
+                </button>
+              `;
+            }
+          } else {
+            statusBadge = `<span class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-lg bg-sky-50 text-sky-700">🎯 Thưởng +${baseStars}⭐</span>`;
+          }
+        }
+
+        return `
+          <div class="p-3.5 rounded-2xl border transition ${cardStyle}">
+            <div class="flex items-start justify-between gap-2">
+              <div onclick="toggleTask(${t.id})" class="flex items-start gap-3 cursor-pointer flex-1 min-w-0">
+                <input type="checkbox" ${(t.done || isPending || isApproved) ? 'checked' : ''} class="w-4 h-4 mt-1 accent-teal-600 rounded pointer-events-none shrink-0">
+                <div class="min-w-0 flex-1">
+                  <p class="text-sm font-bold ${isApproved ? 'line-through text-slate-400' : 'text-slate-800'}">${t.title}</p>
+                  <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                    <span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-lg bg-teal-50 text-teal-700">${getMemberDisplayName(t.who)}</span>
+                    ${statusBadge}
+                    ${(t.dueDate || t.dueTime) ? `<span class="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-lg ${overdue && !isApproved ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-700'}">⏰ Hạn: ${t.dueTime ? t.dueTime + ' ' : ''}${t.dueDate ? t.dueDate.split('-').reverse().join('/') : ''}</span>` : ''}
+                  </div>
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                ${approveButtons}
+                <button type="button" onclick="deleteTask(${t.id})" class="text-slate-300 active:text-rose-500 p-1.5"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
               </div>
             </div>
           </div>
-          <button type="button" onclick="deleteTask(${t.id})" class="text-slate-300 active:text-rose-500 p-2"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-        </div>
-      `).join('') : `<p class="text-xs text-center text-slate-400 py-4">Chưa có nhiệm vụ nào được giao.</p>`;
+        `;
+      }).join('') : `<p class="text-xs text-center text-slate-400 py-4">Chưa có nhiệm vụ nào được giao.</p>`;
     }
 
     checkOnboardingRole();
