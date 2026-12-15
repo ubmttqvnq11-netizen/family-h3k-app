@@ -3588,29 +3588,31 @@
           const isActive = r.active !== false;
           const statusSub = isActive ? (r.category || (isInc ? 'Khoản thu định kỳ' : 'Khoản chi định kỳ')) : 'Đang tạm dừng';
           return `
-            <div class="flex items-center justify-between p-2.5 rounded-2xl bg-white border ${isActive ? 'border-teal-200/80' : 'border-slate-200 opacity-60'}">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 rounded-xl ${isInc ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'} flex items-center justify-center text-base shrink-0">
-                  ${catIcons[r.category] || (isInc ? "💰" : "💸")}
+            <div class="p-3 rounded-2xl bg-white border ${isActive ? 'border-teal-200/80' : 'border-slate-200 opacity-60'} space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <div class="w-8 h-8 rounded-xl ${isInc ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'} flex items-center justify-center text-base shrink-0">
+                    ${catIcons[r.category] || (isInc ? "💰" : "💸")}
+                  </div>
+                  <span class="text-sm font-extrabold ${isInc ? 'text-emerald-600' : 'text-rose-600'}">
+                    ${isInc ? '+' : '-'}${formatVND(r.amount)}
+                  </span>
                 </div>
-                <div class="min-w-0">
-                  <p class="text-xs font-extrabold text-slate-800 truncate">${r.note}</p>
-                  <p class="text-[10px] text-slate-500 font-semibold">${getMemberDisplayName(r.who)} • ${statusSub}</p>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" onclick="openTransactionModal('${r.type || 'expense'}', ${r.id}, 'recurring')" title="Sửa khoản cố định" class="p-1.5 rounded-lg bg-slate-50 border border-slate-200/60 text-slate-500 active:text-sky-600 active:bg-sky-50 transition">
+                    <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" onclick="toggleRecurringItem(${r.id})" title="Bật/Tắt tự động" class="p-1.5 rounded-lg bg-slate-100 text-slate-600 active:scale-95">
+                    <i data-lucide="${isActive ? 'pause' : 'play'}" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" onclick="deleteRecurringItem(${r.id})" title="Xóa mẫu cố định" class="p-1.5 rounded-lg bg-slate-50 border border-slate-200/60 text-slate-400 active:text-rose-500">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
                 </div>
               </div>
-              <div class="flex items-center gap-1.5 shrink-0">
-                <span class="text-xs font-extrabold ${isInc ? 'text-emerald-600' : 'text-rose-600'}">
-                  ${isInc ? '+' : '-'}${formatVND(r.amount)}
-                </span>
-                <button type="button" onclick="openTransactionModal('${r.type || 'expense'}', ${r.id}, 'recurring')" title="Sửa khoản cố định" class="p-1.5 rounded-lg text-slate-400 active:text-sky-600 active:bg-sky-50 transition">
-                  <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-                </button>
-                <button type="button" onclick="toggleRecurringItem(${r.id})" title="Bật/Tắt tự động" class="p-1.5 rounded-lg bg-slate-100 text-slate-600 active:scale-95">
-                  <i data-lucide="${isActive ? 'pause' : 'play'}" class="w-3.5 h-3.5"></i>
-                </button>
-                <button type="button" onclick="deleteRecurringItem(${r.id})" title="Xóa mẫu cố định" class="p-1.5 text-slate-300 active:text-rose-500">
-                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                </button>
+              <div class="pt-1.5 border-t border-slate-100 space-y-0.5">
+                <p class="text-xs font-extrabold text-slate-800 leading-snug break-words">${r.note}</p>
+                <p class="text-[11px] text-slate-500 font-semibold leading-relaxed break-words">${getMemberDisplayName(r.who)} • ${statusSub}</p>
               </div>
             </div>
           `;
@@ -3702,22 +3704,28 @@
       const renderTxRow = (e) => {
         const isInc = (e.type || 'expense') === 'income';
         return `
-          <div class="flex items-center justify-between p-3 rounded-2xl ${isInc ? 'bg-emerald-50/40 border-emerald-100/80' : 'bg-rose-50/35 border-rose-100/80'} border">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-10 h-10 rounded-2xl bg-white shadow-2xs border ${isInc ? 'border-emerald-100' : 'border-rose-100'} flex items-center justify-center text-lg shrink-0">
-                ${catIcons[e.category] || (isInc ? "💰" : "💸")}
+          <div class="p-3 rounded-2xl ${isInc ? 'bg-emerald-50/40 border-emerald-100/80' : 'bg-rose-50/35 border-rose-100/80'} border space-y-2">
+            <!-- Hàng trên: Icon + Số tiền lớn nổi bật + Nút Sửa / Xóa -->
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-white shadow-2xs border ${isInc ? 'border-emerald-100' : 'border-rose-100'} flex items-center justify-center text-base shrink-0">
+                  ${catIcons[e.category] || (isInc ? "💰" : "💸")}
+                </div>
+                <span class="text-base font-extrabold tracking-tight ${isInc ? 'text-emerald-600' : 'text-rose-600'}">
+                  ${isInc ? '+' : '-'}${formatVND(e.amount)}
+                </span>
               </div>
-              <div class="min-w-0">
-                <p class="text-sm font-bold text-slate-800 truncate">${e.note}</p>
-                <p class="text-[11px] text-slate-500 font-medium">${getMemberDisplayName(e.who)} • ${e.date} ${e.recurringId ? '• 🔁 Cố định' : ''}</p>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="openTransactionModal('${e.type || 'expense'}', ${e.id}, 'normal')" title="Chỉnh sửa giao dịch" class="p-1.5 rounded-lg bg-white/80 border border-slate-200/60 text-slate-500 active:text-sky-600 active:bg-white transition"><i data-lucide="edit-3" class="w-4 h-4"></i></button>
+                <button type="button" onclick="deleteExpense(${e.id})" title="Xóa giao dịch" class="p-1.5 rounded-lg bg-white/80 border border-slate-200/60 text-slate-400 active:text-rose-500 active:bg-white transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
               </div>
             </div>
-            <div class="flex items-center gap-1 shrink-0">
-              <span class="text-sm font-extrabold mr-1 ${isInc ? 'text-emerald-600' : 'text-rose-600'}">
-                ${isInc ? '+' : '-'}${formatVND(e.amount)}
-              </span>
-              <button type="button" onclick="openTransactionModal('${e.type || 'expense'}', ${e.id}, 'normal')" title="Chỉnh sửa giao dịch" class="p-1.5 rounded-lg text-slate-400 active:text-sky-600 active:bg-white transition"><i data-lucide="edit-3" class="w-4 h-4"></i></button>
-              <button type="button" onclick="deleteExpense(${e.id})" title="Xóa giao dịch" class="p-1.5 rounded-lg text-slate-300 active:text-rose-500 active:bg-white transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            <!-- Hàng dưới: Nội dung chi tiết + Thành viên & Ngày (tự xuống dòng đầy đủ khi phóng chữ lớn) -->
+            <div class="pt-1.5 border-t ${isInc ? 'border-emerald-100/70' : 'border-rose-100/70'} space-y-1">
+              <p class="text-sm font-bold text-slate-800 leading-snug break-words">${e.note}</p>
+              <p class="text-xs text-slate-500 font-medium leading-relaxed break-words">
+                ${getMemberDisplayName(e.who)} • ${e.date} ${e.recurringId ? '• 🔁 Cố định' : ''}
+              </p>
             </div>
           </div>
         `;
