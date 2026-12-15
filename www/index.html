@@ -591,7 +591,7 @@
       </section>
 
       <!-- TAB 6: ALBUM HÌNH ẢNH GIA ĐÌNH (GOOGLE DRIVE) -->
-      <section id="tab-gallery" class="hidden space-y-4">
+      <section id="tab-gallery" class="hidden space-y-3.5">
         <div class="relative rounded-3xl p-4 text-white shadow-lg bg-gradient-to-r from-pink-600 via-rose-500 to-amber-500 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
             <button type="button" onclick="switchTab('dashboard')" class="w-9 h-9 rounded-2xl bg-white/20 active:bg-white/30 flex items-center justify-center text-white shrink-0 transition">
@@ -609,22 +609,7 @@
           </button>
         </div>
 
-        <!-- THANH HÀNH ĐỘNG: THÊM ẢNH TỪ MÁY LÊN DRIVE & MỞ TRỰC TIẾP -->
-        <div class="bento-card rounded-3xl p-4 space-y-3">
-          <div class="grid grid-cols-2 gap-2.5">
-            <button type="button" onclick="triggerUploadPhotoToDrive()" class="py-3 px-3 bg-gradient-to-r from-pink-600 to-rose-500 text-white rounded-2xl text-xs font-extrabold shadow-md flex items-center justify-center gap-1.5 active:scale-95 transition">
-              <i data-lucide="image-plus" class="w-4 h-4 shrink-0"></i> Thêm ảnh từ máy
-            </button>
-            <button type="button" onclick="openDriveFolderDirect()" class="py-3 px-3 bg-sky-50 border border-sky-200 text-sky-800 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 active:scale-95 transition">
-              <i data-lucide="external-link" class="w-4 h-4 shrink-0"></i> Mở app Drive
-            </button>
-          </div>
-          <p class="text-[11px] text-slate-500 leading-relaxed bg-slate-50 p-2.5 rounded-2xl border border-slate-100">
-            💡 Bấm <b>"Thêm ảnh từ máy"</b> để mở thư mục Google Drive chia sẻ, sau đó nhấn nút <b>(+ Mới / Tải lên)</b> để chọn ảnh từ điện thoại tải trực tiếp lên album gia đình.
-          </p>
-        </div>
-
-        <!-- KHUNG HIỂN THỊ TRỰC TIẾP THƯ MỤC GOOGLE DRIVE -->
+        <!-- 1. KHUNG HIỂN THỊ TRỰC TIẾP THƯ MỤC GOOGLE DRIVE (ĐƯA LÊN TRÊN CÙNG, CANH TỶ LỆ 2 ẢNH / HÀNG) -->
         <div id="gallery-drive-container" class="bento-card rounded-3xl overflow-hidden border border-slate-200/90 bg-white">
           <div id="gallery-empty-state" class="hidden p-6 text-center space-y-3">
             <div class="w-12 h-12 mx-auto rounded-2xl bg-pink-50 text-pink-600 flex items-center justify-center">
@@ -642,18 +627,36 @@
           <div id="gallery-iframe-wrapper" class="hidden">
             <div class="flex items-center justify-between px-3.5 py-2.5 bg-slate-50 border-b border-slate-100">
               <span class="text-[11px] font-extrabold text-slate-700 flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Danh sách ảnh trên Google Drive
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Album ảnh gia đình
               </span>
               <div class="flex items-center gap-1.5">
-                <button type="button" onclick="setDriveViewMode('grid')" id="btn-drive-grid" class="px-2 py-1 rounded-lg text-[10px] font-extrabold bg-pink-600 text-white">Lưới ảnh</button>
+                <button type="button" onclick="setDriveViewMode('grid')" id="btn-drive-grid" class="px-2 py-1 rounded-lg text-[10px] font-extrabold bg-pink-600 text-white">Lưới 2 ảnh</button>
                 <button type="button" onclick="setDriveViewMode('list')" id="btn-drive-list" class="px-2 py-1 rounded-lg text-[10px] font-extrabold bg-white text-slate-600 border border-slate-200">Danh sách</button>
                 <button type="button" onclick="reloadDriveGalleryIframe()" title="Tải lại ảnh" class="p-1 rounded-lg bg-white border border-slate-200 text-slate-600 active:scale-95">
                   <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                 </button>
               </div>
             </div>
-            <iframe id="drive-gallery-iframe" src="about:blank" class="w-full h-[65vh] min-h-[420px] border-0 bg-slate-50" allow="autoplay"></iframe>
+            <!-- Khung viewport canh tỷ lệ scale 0.72 để Google Drive Grid hiển thị vừa vặn 2 cột ảnh/hàng trên màn hình điện thoại -->
+            <div class="relative w-full h-[58vh] min-h-[390px] overflow-hidden bg-slate-50">
+              <iframe id="drive-gallery-iframe" src="about:blank" style="width: 138.89%; height: 138.89%; transform: scale(0.72); transform-origin: 0 0;" class="border-0 bg-slate-50" allow="autoplay"></iframe>
+            </div>
           </div>
+        </div>
+
+        <!-- 2. NÚT THÊM ẢNH TỪ MÁY & HƯỚNG DẪN NẰM DƯỚI CÙNG -->
+        <div class="bento-card rounded-3xl p-4 space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="triggerUploadPhotoToDrive()" class="py-3 px-3 bg-gradient-to-r from-pink-600 to-rose-500 text-white rounded-2xl text-xs font-extrabold shadow-md flex items-center justify-center gap-1.5 active:scale-95 transition">
+              <i data-lucide="image-plus" class="w-4 h-4 shrink-0"></i> Thêm ảnh từ máy
+            </button>
+            <button type="button" onclick="openDriveFolderDirect()" class="py-3 px-3 bg-sky-50 border border-sky-200 text-sky-800 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 active:scale-95 transition">
+              <i data-lucide="external-link" class="w-4 h-4 shrink-0"></i> Mở app Drive
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-500 leading-relaxed bg-slate-50 p-2.5 rounded-2xl border border-slate-100">
+            💡 Bấm <b>"Thêm ảnh từ máy"</b> để mở thư mục Google Drive chia sẻ, sau đó nhấn nút <b>(+ Mới / Tải lên)</b> để chọn ảnh từ điện thoại tải trực tiếp lên album gia đình.
+          </p>
         </div>
       </section>
 
@@ -4065,6 +4068,18 @@
         btnGrid.className = mode === 'grid'
           ? "px-2 py-1 rounded-lg text-[10px] font-extrabold bg-pink-600 text-white"
           : "px-2 py-1 rounded-lg text-[10px] font-extrabold bg-white text-slate-600 border border-slate-200";
+        const iframeEl = document.getElementById('drive-gallery-iframe');
+        if (iframeEl) {
+          if (mode === 'grid') {
+            iframeEl.style.width = '138.89%';
+            iframeEl.style.height = '138.89%';
+            iframeEl.style.transform = 'scale(0.72)';
+          } else {
+            iframeEl.style.width = '100%';
+            iframeEl.style.height = '100%';
+            iframeEl.style.transform = 'scale(1)';
+          }
+        }
         btnList.className = mode === 'list'
           ? "px-2 py-1 rounded-lg text-[10px] font-extrabold bg-pink-600 text-white"
           : "px-2 py-1 rounded-lg text-[10px] font-extrabold bg-white text-slate-600 border border-slate-200";
