@@ -204,15 +204,15 @@
 
         <!-- Bento Grid -->
         <div class="grid grid-cols-2 gap-3">
-          <div id="dash-card-savings" onclick="switchTab('finance')" class="bento-card rounded-3xl p-4 cursor-pointer active:scale-95 transition">
+          <div id="dash-card-gallery" onclick="openFamilyGalleryView()" class="bento-card rounded-3xl p-4 cursor-pointer active:scale-95 transition">
             <div class="flex items-center justify-between mb-3">
-              <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white flex items-center justify-center shadow-md shadow-emerald-500/20">
-                <i data-lucide="piggy-bank" class="w-5 h-5"></i>
+              <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-pink-500 to-rose-500 text-white flex items-center justify-center shadow-md shadow-pink-500/20">
+                <i data-lucide="images" class="w-5 h-5"></i>
               </div>
-              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">Tích lũy</span>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-50 text-pink-700">Album ảnh</span>
             </div>
-            <p class="text-xs text-slate-500 font-semibold">Quỹ tiết kiệm</p>
-            <p id="dash-savings" class="text-base font-extrabold text-slate-900 mt-0.5 truncate">-- ₫</p>
+            <p class="text-xs text-slate-500 font-semibold">Hình ảnh gia đình</p>
+            <p id="dash-gallery-subtitle" class="text-xs font-extrabold text-slate-900 mt-1 truncate">Xem & Thêm ảnh Drive</p>
           </div>
 
           <div id="dash-card-expense" onclick="switchTab('finance')" class="bento-card rounded-3xl p-4 cursor-pointer active:scale-95 transition">
@@ -420,18 +420,28 @@
           </button>
         </div>
 
-        <!-- MỤC TÁCH RIÊNG: THU - CHI CỐ ĐỊNH HÀNG THÁNG -->
-        <div class="bento-card rounded-3xl p-4 space-y-3 border-teal-200/80 bg-gradient-to-b from-teal-50/40 to-white">
-          <div class="flex items-center justify-between">
-            <div>
-              <h3 class="font-extrabold text-teal-900 text-sm flex items-center gap-1.5">
-                <i data-lucide="repeat" class="w-4 h-4 text-teal-600"></i> Thu - Chi cố định hàng tháng
-              </h3>
-              <p class="text-[11px] text-slate-500 font-medium">Tự động tạo mới vào ngày 01 đầu mỗi tháng</p>
+        <!-- MỤC TÁCH RIÊNG: THU - CHI CỐ ĐỊNH HÀNG THÁNG (THU GỌN MẶC ĐỊNH) -->
+        <div class="bento-card rounded-3xl p-4 border-teal-200/80 bg-gradient-to-b from-teal-50/40 to-white">
+          <button type="button" onclick="toggleRecurringAccordion()" class="w-full flex items-center justify-between text-left gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <div class="w-8 h-8 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center shrink-0">
+                <i data-lucide="repeat" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0">
+                <h3 class="font-extrabold text-teal-900 text-sm truncate">Thu - Chi cố định hàng tháng</h3>
+                <p id="recurring-summary-subtitle" class="text-[11px] text-slate-500 font-medium truncate">Bấm để xem chi tiết các khoản định kỳ</p>
+              </div>
             </div>
-            <span id="recurring-count-badge" class="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-teal-100 text-teal-800">0 mục</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <span id="recurring-count-badge" class="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-teal-100 text-teal-800">0 mục</span>
+              <div id="recurring-chevron-box" class="w-7 h-7 rounded-xl bg-white border border-teal-200/80 flex items-center justify-center text-teal-700 transition-transform duration-200">
+                <i data-lucide="chevron-down" class="w-4 h-4"></i>
+              </div>
+            </div>
+          </button>
+          <div id="recurring-collapsible-body" class="hidden pt-3 mt-3 border-t border-teal-100/80">
+            <div id="recurring-list" class="space-y-2"></div>
           </div>
-          <div id="recurring-list" class="space-y-2"></div>
         </div>
 
         <!-- LỊCH SỬ THU - CHI (TÁCH RIÊNG 2 NHÓM) -->
@@ -576,6 +586,73 @@
             <button type="button" onclick="sendFamilyMessage()" class="px-4 py-3 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white font-extrabold text-xs flex items-center gap-1 shadow-md active:scale-95 shrink-0">
               <i data-lucide="send" class="w-4 h-4"></i> Gửi
             </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 6: ALBUM HÌNH ẢNH GIA ĐÌNH (GOOGLE DRIVE) -->
+      <section id="tab-gallery" class="hidden space-y-4">
+        <div class="relative rounded-3xl p-4 text-white shadow-lg bg-gradient-to-r from-pink-600 via-rose-500 to-amber-500 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <button type="button" onclick="switchTab('dashboard')" class="w-9 h-9 rounded-2xl bg-white/20 active:bg-white/30 flex items-center justify-center text-white shrink-0 transition">
+              <i data-lucide="arrow-left" class="w-5 h-5"></i>
+            </button>
+            <div class="min-w-0">
+              <h2 class="font-extrabold text-base truncate flex items-center gap-1.5">
+                <i data-lucide="images" class="w-5 h-5 shrink-0"></i> Hình Ảnh Gia Đình H3K
+              </h2>
+              <p class="text-[11px] text-pink-100 font-medium truncate">Kho lưu trữ Google Drive chung của cả nhà</p>
+            </div>
+          </div>
+          <button type="button" id="btn-gallery-config" onclick="openDriveConfigModal()" title="Cấu hình link Google Drive" class="hidden w-9 h-9 rounded-2xl bg-white/20 active:bg-white/30 items-center justify-center text-white shrink-0 transition">
+            <i data-lucide="link" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- THANH HÀNH ĐỘNG: THÊM ẢNH TỪ MÁY LÊN DRIVE & MỞ TRỰC TIẾP -->
+        <div class="bento-card rounded-3xl p-4 space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="triggerUploadPhotoToDrive()" class="py-3 px-3 bg-gradient-to-r from-pink-600 to-rose-500 text-white rounded-2xl text-xs font-extrabold shadow-md flex items-center justify-center gap-1.5 active:scale-95 transition">
+              <i data-lucide="image-plus" class="w-4 h-4 shrink-0"></i> Thêm ảnh từ máy
+            </button>
+            <button type="button" onclick="openDriveFolderDirect()" class="py-3 px-3 bg-sky-50 border border-sky-200 text-sky-800 rounded-2xl text-xs font-extrabold flex items-center justify-center gap-1.5 active:scale-95 transition">
+              <i data-lucide="external-link" class="w-4 h-4 shrink-0"></i> Mở app Drive
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-500 leading-relaxed bg-slate-50 p-2.5 rounded-2xl border border-slate-100">
+            💡 Bấm <b>"Thêm ảnh từ máy"</b> để mở thư mục Google Drive chia sẻ, sau đó nhấn nút <b>(+ Mới / Tải lên)</b> để chọn ảnh từ điện thoại tải trực tiếp lên album gia đình.
+          </p>
+        </div>
+
+        <!-- KHUNG HIỂN THỊ TRỰC TIẾP THƯ MỤC GOOGLE DRIVE -->
+        <div id="gallery-drive-container" class="bento-card rounded-3xl overflow-hidden border border-slate-200/90 bg-white">
+          <div id="gallery-empty-state" class="hidden p-6 text-center space-y-3">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-pink-50 text-pink-600 flex items-center justify-center">
+              <i data-lucide="folder-heart" class="w-6 h-6"></i>
+            </div>
+            <div>
+              <h4 class="font-extrabold text-slate-800 text-sm">Chưa gắn link thư mục Google Drive</h4>
+              <p class="text-xs text-slate-500 mt-1">Cha Kiệt hoặc Mẹ Hằng hãy dán link thư mục Google Drive (đã bật chia sẻ quyền chỉnh sửa) để cả nhà cùng xem và tải ảnh.</p>
+            </div>
+            <button type="button" onclick="openDriveConfigModal()" class="px-4 py-2.5 bg-pink-600 text-white rounded-2xl text-xs font-extrabold shadow-sm active:scale-95">
+              Gắn link Google Drive ngay
+            </button>
+          </div>
+
+          <div id="gallery-iframe-wrapper" class="hidden">
+            <div class="flex items-center justify-between px-3.5 py-2.5 bg-slate-50 border-b border-slate-100">
+              <span class="text-[11px] font-extrabold text-slate-700 flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Danh sách ảnh trên Google Drive
+              </span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" onclick="setDriveViewMode('grid')" id="btn-drive-grid" class="px-2 py-1 rounded-lg text-[10px] font-extrabold bg-pink-600 text-white">Lưới ảnh</button>
+                <button type="button" onclick="setDriveViewMode('list')" id="btn-drive-list" class="px-2 py-1 rounded-lg text-[10px] font-extrabold bg-white text-slate-600 border border-slate-200">Danh sách</button>
+                <button type="button" onclick="reloadDriveGalleryIframe()" title="Tải lại ảnh" class="p-1 rounded-lg bg-white border border-slate-200 text-slate-600 active:scale-95">
+                  <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+            <iframe id="drive-gallery-iframe" src="about:blank" class="w-full h-[65vh] min-h-[420px] border-0 bg-slate-50" allow="autoplay"></iframe>
           </div>
         </div>
       </section>
@@ -1123,6 +1200,32 @@
     </div>
   </div>
 
+  <!-- MODAL CẤU HÌNH LINK GOOGLE DRIVE ALBUM GIA ĐÌNH -->
+  <div id="modal-drive-config" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 modal-pop space-y-4">
+      <div class="flex justify-between items-center">
+        <h3 class="font-extrabold text-slate-900 text-base flex items-center gap-2">
+          <i data-lucide="folder-sync" class="w-5 h-5 text-pink-600"></i> Link Google Drive Gia Đình
+        </h3>
+        <button type="button" onclick="closeModal('modal-drive-config')" class="w-9 h-9 bg-slate-100 rounded-full flex items-center justify-center text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="text-xs font-bold text-slate-600">Dán đường dẫn (URL) thư mục Google Drive</label>
+          <input type="url" id="drive-folder-url-input" placeholder="https://drive.google.com/drive/folders/..." class="w-full mt-1.5 px-3.5 py-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-semibold text-slate-800 outline-none focus:border-pink-500">
+        </div>
+        <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200/80 text-[11px] text-amber-900 space-y-1 leading-relaxed">
+          <p class="font-extrabold">📌 Lưu ý để cả nhà xem & thêm ảnh được:</p>
+          <p>1. Mở Google Drive ➔ Chọn thư mục ảnh gia đình ➔ Bấm <b>Chia sẻ (Share)</b>.</p>
+          <p>2. Ở mục Quyền truy cập chung, chọn <b>"Bất kỳ ai có đường liên kết"</b> và chuyển quyền thành <b>"Người chỉnh sửa (Editor)"</b>.</p>
+        </div>
+        <button type="button" onclick="saveDriveFolderUrl()" class="w-full py-3.5 bg-gradient-to-r from-pink-600 to-rose-500 text-white font-extrabold rounded-2xl shadow-lg active:scale-95">
+          Lưu & Đồng bộ cho cả nhà
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- FIREBASE & APP LOGIC -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
@@ -1513,19 +1616,18 @@
       const navFinance = document.getElementById('nav-finance');
       const dockGrid = document.getElementById('bottom-dock-grid');
       const heroFinBar = document.getElementById('hero-finance-bar');
-      const cardSav = document.getElementById('dash-card-savings');
       const cardExp = document.getElementById('dash-card-expense');
       const cardKidStars = document.getElementById('dash-card-kid-stars');
       const cardKidHw = document.getElementById('dash-card-kid-hw');
       const qaParent = document.getElementById('quick-actions-parent');
       const qaKid = document.getElementById('quick-actions-kid');
+      const btnGalleryCfg = document.getElementById('btn-gallery-config');
 
       if (isParent) {
         navFinance.classList.remove('hidden');
         dockGrid.classList.remove('grid-cols-4');
         dockGrid.classList.add('grid-cols-5');
         heroFinBar.classList.remove('hidden');
-        cardSav.classList.remove('hidden');
         cardExp.classList.remove('hidden');
         cardKidStars.classList.add('hidden');
         cardKidHw.classList.add('hidden');
@@ -1533,12 +1635,12 @@
         qaParent.classList.add('grid');
         qaKid.classList.add('hidden');
         qaKid.classList.remove('grid');
+        if (btnGalleryCfg) { btnGalleryCfg.classList.remove('hidden'); btnGalleryCfg.classList.add('flex'); }
       } else {
         navFinance.classList.add('hidden');
         dockGrid.classList.remove('grid-cols-5');
         dockGrid.classList.add('grid-cols-4');
         heroFinBar.classList.add('hidden');
-        cardSav.classList.add('hidden');
         cardExp.classList.add('hidden');
         cardKidStars.classList.remove('hidden');
         cardKidHw.classList.remove('hidden');
@@ -1546,6 +1648,7 @@
         qaParent.classList.remove('grid');
         qaKid.classList.remove('hidden');
         qaKid.classList.add('grid');
+        if (btnGalleryCfg) { btnGalleryCfg.classList.add('hidden'); btnGalleryCfg.classList.remove('flex'); }
         if (!document.getElementById('tab-finance').classList.contains('hidden')) switchTab('dashboard');
       }
       if (window.lucide) window.lucide.createIcons();
@@ -1594,6 +1697,7 @@
 
     let appState = {
       securityPin: "176956",
+      familyDriveUrl: "",
       savings: 0,
       savingsGoal: 0,
       expenses: [],
@@ -2198,12 +2302,16 @@
       if (tabName === 'finance' && !isParent) {
         return showToast("🔒 Chỉ Cha Kiệt hoặc Mẹ Hằng mới có quyền xem mục Tài chính!");
       }
-      ['dashboard', 'finance', 'study', 'tasks', 'chat'].forEach(t => {
-        document.getElementById('tab-' + t).classList.add('hidden');
-        document.getElementById('nav-' + t).classList.remove('dock-active');
+      ['dashboard', 'finance', 'study', 'tasks', 'chat', 'gallery'].forEach(t => {
+        const tabEl = document.getElementById('tab-' + t);
+        if (tabEl) tabEl.classList.add('hidden');
+        const navEl = document.getElementById('nav-' + t);
+        if (navEl) navEl.classList.remove('dock-active');
       });
-      document.getElementById('tab-' + tabName).classList.remove('hidden');
-      document.getElementById('nav-' + tabName).classList.add('dock-active');
+      const activeTabEl = document.getElementById('tab-' + tabName);
+      if (activeTabEl) activeTabEl.classList.remove('hidden');
+      const activeNavEl = document.getElementById('nav-' + (tabName === 'gallery' ? 'dashboard' : tabName));
+      if (activeNavEl) activeNavEl.classList.add('dock-active');
 
       if (tabName === 'chat') {
         document.getElementById('chat-unread-dot').classList.add('hidden');
@@ -2452,13 +2560,27 @@
       document.getElementById('exp-is-recurring').checked = false;
       closeModal('modal-expense');
       saveState();
-      showToast(isRecurring ? "Đã lưu giao dịch & thêm vào danh mục cố định hàng tháng! 🔁" : (currentTxType === 'income' ? "Đã ghi nhận khoản thu mới! 💰" : "Đã ghi nhận khoản chi tiêu!"));
+      showToast(isRecurring ? "Đã lưu giao dịch & thêm vào mục cố định hàng tháng! 🔁" : (currentTxType === 'income' ? "Đã ghi nhận khoản thu mới! 💰" : "Đã ghi nhận khoản chi tiêu!"));
     };
 
     window.deleteExpense = function(id) {
       appState.expenses = appState.expenses.filter(e => e.id !== id);
       saveState();
       showToast("Đã xóa giao dịch");
+    };
+
+    window.toggleRecurringAccordion = function() {
+      const body = document.getElementById('recurring-collapsible-body');
+      const chev = document.getElementById('recurring-chevron-box');
+      if (!body) return;
+      const isHidden = body.classList.contains('hidden');
+      if (isHidden) {
+        body.classList.remove('hidden');
+        if (chev) chev.classList.add('rotate-180');
+      } else {
+        body.classList.add('hidden');
+        if (chev) chev.classList.remove('rotate-180');
+      }
     };
 
     window.toggleRecurringItem = function(id) {
@@ -2708,7 +2830,7 @@
             r.note || "",
             getMemberDisplayName(r.who),
             Number(r.amount || 0),
-            r.active === false ? "Đang tạm dừng" : "Đang áp dụng (Ngày 01 hàng tháng)"
+            r.active === false ? "Đang tạm dừng" : "Đang áp dụng hàng tháng"
           ]);
         });
       }
@@ -2727,7 +2849,7 @@
             r.note || "",
             getMemberDisplayName(r.who),
             Number(r.amount || 0),
-            r.active === false ? "Đang tạm dừng" : "Đang áp dụng (Ngày 01 hàng tháng)"
+            r.active === false ? "Đang tạm dừng" : "Đang áp dụng hàng tháng"
           ]);
         });
       }
@@ -3294,7 +3416,10 @@
 
       document.getElementById('hero-sav-pct').innerText = pct + '%';
       document.getElementById('hero-sav-bar').style.width = pct + '%';
-      document.getElementById('dash-savings').innerText = formatVND(appState.savings);
+      const galSub = document.getElementById('dash-gallery-subtitle');
+      if (galSub) {
+        galSub.innerText = appState.familyDriveUrl ? "Xem & Thêm ảnh Drive" : "Chưa gắn link Drive";
+      }
       document.getElementById('dash-expense').innerText = formatVND(monthExpense);
       document.getElementById('dash-classes').innerText = `${todayClasses.length} lịch`;
 
@@ -3443,11 +3568,22 @@
       const recList = appState.recurringExpenses || [];
       const recBadge = document.getElementById('recurring-count-badge');
       if (recBadge) recBadge.innerText = `${recList.length} mục`;
+      const recSub = document.getElementById('recurring-summary-subtitle');
+      if (recSub) {
+        const recIncTotal = recList.filter(r => (r.type || 'expense') === 'income' && r.active !== false).reduce((s, r) => s + Number(r.amount || 0), 0);
+        const recExpTotal = recList.filter(r => (r.type || 'expense') !== 'income' && r.active !== false).reduce((s, r) => s + Number(r.amount || 0), 0);
+        if (recList.length === 0) {
+          recSub.innerText = 'Chưa có khoản định kỳ nào';
+        } else {
+          recSub.innerText = `Thu: +${formatVND(recIncTotal)} • Chi: -${formatVND(recExpTotal)} (Bấm mở)`;
+        }
+      }
       const recContainer = document.getElementById('recurring-list');
       if (recContainer) {
         recContainer.innerHTML = recList.length ? recList.map(r => {
           const isInc = (r.type || 'expense') === 'income';
           const isActive = r.active !== false;
+          const statusSub = isActive ? (r.category || (isInc ? 'Khoản thu định kỳ' : 'Khoản chi định kỳ')) : 'Đang tạm dừng';
           return `
             <div class="flex items-center justify-between p-2.5 rounded-2xl bg-white border ${isActive ? 'border-teal-200/80' : 'border-slate-200 opacity-60'}">
               <div class="flex items-center gap-2.5 min-w-0">
@@ -3456,7 +3592,7 @@
                 </div>
                 <div class="min-w-0">
                   <p class="text-xs font-extrabold text-slate-800 truncate">${r.note}</p>
-                  <p class="text-[10px] text-slate-500 font-semibold">${getMemberDisplayName(r.who)} • ${isActive ? 'Tự tạo ngày 01 hàng tháng' : 'Đang tạm dừng'}</p>
+                  <p class="text-[10px] text-slate-500 font-semibold">${getMemberDisplayName(r.who)} • ${statusSub}</p>
                 </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
@@ -3878,6 +4014,127 @@
         `;
       }).join('') : `<p class="text-xs text-center text-slate-400 py-4">Chưa có nhiệm vụ nào được giao.</p>`;
     }
+
+    let currentDriveViewMode = 'grid';
+
+    function extractGoogleDriveFolderId(url) {
+      const str = String(url || '').trim();
+      if (!str) return "";
+      const m1 = str.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+      if (m1 && m1[1]) return m1[1];
+      const m2 = str.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (m2 && m2[1]) return m2[1];
+      if (/^[a-zA-Z0-9_-]{15,}$/.test(str)) return str;
+      return "";
+    }
+
+    function renderFamilyGallery() {
+      const rawUrl = (appState.familyDriveUrl || "").trim();
+      const folderId = extractGoogleDriveFolderId(rawUrl);
+      const emptyBox = document.getElementById('gallery-empty-state');
+      const iframeWrap = document.getElementById('gallery-iframe-wrapper');
+      const iframeEl = document.getElementById('drive-gallery-iframe');
+
+      if (!rawUrl || !folderId) {
+        if (emptyBox) emptyBox.classList.remove('hidden');
+        if (iframeWrap) iframeWrap.classList.add('hidden');
+        return;
+      }
+
+      if (emptyBox) emptyBox.classList.add('hidden');
+      if (iframeWrap) iframeWrap.classList.remove('hidden');
+
+      const embedUrl = `https://drive.google.com/embeddedfolderview?id=${folderId}#${currentDriveViewMode}`;
+      if (iframeEl && iframeEl.getAttribute('data-loaded-url') !== embedUrl) {
+        iframeEl.setAttribute('data-loaded-url', embedUrl);
+        iframeEl.src = embedUrl;
+      }
+    }
+
+    window.openFamilyGalleryView = function() {
+      switchTab('gallery');
+      renderFamilyGallery();
+      if (window.lucide) window.lucide.createIcons();
+    };
+
+    window.setDriveViewMode = function(mode) {
+      currentDriveViewMode = mode;
+      const btnGrid = document.getElementById('btn-drive-grid');
+      const btnList = document.getElementById('btn-drive-list');
+      if (btnGrid && btnList) {
+        btnGrid.className = mode === 'grid'
+          ? "px-2 py-1 rounded-lg text-[10px] font-extrabold bg-pink-600 text-white"
+          : "px-2 py-1 rounded-lg text-[10px] font-extrabold bg-white text-slate-600 border border-slate-200";
+        btnList.className = mode === 'list'
+          ? "px-2 py-1 rounded-lg text-[10px] font-extrabold bg-pink-600 text-white"
+          : "px-2 py-1 rounded-lg text-[10px] font-extrabold bg-white text-slate-600 border border-slate-200";
+      }
+      renderFamilyGallery();
+    };
+
+    window.reloadDriveGalleryIframe = function() {
+      const iframeEl = document.getElementById('drive-gallery-iframe');
+      if (iframeEl) {
+        iframeEl.removeAttribute('data-loaded-url');
+        renderFamilyGallery();
+        showToast("🔄 Đang tải lại danh sách ảnh từ Google Drive...");
+      }
+    };
+
+    window.openDriveConfigModal = function() {
+      if (!isCurrentUserParent()) {
+        return showToast("🔒 Chỉ Cha Kiệt hoặc Mẹ Hằng mới có quyền cấu hình link Drive!");
+      }
+      document.getElementById('drive-folder-url-input').value = appState.familyDriveUrl || "";
+      openModal('modal-drive-config');
+    };
+
+    window.saveDriveFolderUrl = async function() {
+      if (!isCurrentUserParent()) {
+        return showToast("🔒 Chỉ Cha Kiệt hoặc Mẹ Hằng mới có quyền lưu cấu hình!");
+      }
+      const rawUrl = document.getElementById('drive-folder-url-input').value.trim();
+      if (!rawUrl) {
+        appState.familyDriveUrl = "";
+        closeModal('modal-drive-config');
+        await saveState();
+        renderFamilyGallery();
+        showToast("Đã xóa liên kết Google Drive.");
+        return;
+      }
+      const folderId = extractGoogleDriveFolderId(rawUrl);
+      if (!folderId) {
+        return showToast("⚠️ Đường dẫn không hợp lệ! Vui lòng dán link thư mục Google Drive.");
+      }
+      appState.familyDriveUrl = `https://drive.google.com/drive/folders/${folderId}?usp=sharing`;
+      closeModal('modal-drive-config');
+      await saveState();
+      renderFamilyGallery();
+      showToast("✅ Đã lưu & đồng bộ Album Google Drive cho cả nhà!");
+    };
+
+    window.openDriveFolderDirect = function() {
+      const rawUrl = (appState.familyDriveUrl || "").trim();
+      const folderId = extractGoogleDriveFolderId(rawUrl);
+      if (!folderId) {
+        if (isCurrentUserParent()) return openDriveConfigModal();
+        return showToast("⚠️ Cha Kiệt / Mẹ Hằng chưa gắn link Google Drive gia đình.");
+      }
+      const targetUrl = `https://drive.google.com/drive/folders/${folderId}?usp=sharing`;
+      window.open(targetUrl, '_blank', 'noopener,noreferrer');
+    };
+
+    window.triggerUploadPhotoToDrive = function() {
+      const rawUrl = (appState.familyDriveUrl || "").trim();
+      const folderId = extractGoogleDriveFolderId(rawUrl);
+      if (!folderId) {
+        if (isCurrentUserParent()) return openDriveConfigModal();
+        return showToast("⚠️ Cha Kiệt / Mẹ Hằng chưa gắn link Google Drive gia đình.");
+      }
+      showToast("📤 Đang mở thư mục Drive: Bấm nút (+ Mới / Tải lên) để chọn ảnh từ máy!");
+      const uploadUrl = `https://drive.google.com/drive/folders/${folderId}?usp=sharing`;
+      window.open(uploadUrl, '_blank', 'noopener,noreferrer');
+    };
 
     initDefaultFinancePeriod();
     checkOnboardingRole();
