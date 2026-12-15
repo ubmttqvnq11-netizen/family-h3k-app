@@ -347,8 +347,8 @@
         <div class="bento-card rounded-3xl p-4 space-y-3">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div>
-              <h3 class="font-extrabold text-slate-800 text-sm">Biểu đồ Thu - Chi 12 tháng</h3>
-              <p class="text-[11px] text-slate-500 font-medium">So sánh dòng tiền & Xuất báo cáo Excel</p>
+              <h3 id="finance-chart-title" class="font-extrabold text-slate-800 text-sm">Chi tiêu theo danh mục</h3>
+              <p id="finance-chart-subtitle" class="text-[11px] text-slate-500 font-medium">Mức chi từng mục & Xuất báo cáo Excel</p>
             </div>
             <div class="flex items-center gap-1.5">
               <select id="chart-year-select" onchange="renderAnnualChart(); renderFinance();" class="text-xs bg-teal-50 text-teal-800 border border-teal-200/70 rounded-xl px-2.5 py-1.5 font-extrabold outline-none">
@@ -356,8 +356,7 @@
                 <option value="2025">Năm 2025</option>
                 <option value="2027">Năm 2027</option>
               </select>
-              <select id="export-month-select" onchange="renderFinance()" class="text-xs bg-sky-50 text-sky-800 border border-sky-200/70 rounded-xl px-2.5 py-1.5 font-extrabold outline-none">
-                <option value="all" selected>Cả năm</option>
+              <select id="export-month-select" onchange="renderAnnualChart(); renderFinance();" class="text-xs bg-sky-50 text-sky-800 border border-sky-200/70 rounded-xl px-2.5 py-1.5 font-extrabold outline-none">
                 <option value="01">Tháng 1</option>
                 <option value="02">Tháng 2</option>
                 <option value="03">Tháng 3</option>
@@ -370,6 +369,7 @@
                 <option value="10">Tháng 10</option>
                 <option value="11">Tháng 11</option>
                 <option value="12">Tháng 12</option>
+                <option value="all">Cả năm</option>
               </select>
             </div>
           </div>
@@ -378,17 +378,37 @@
             <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Xuất file Excel (.xlsx) theo kỳ đang chọn
           </button>
 
-          <div class="grid grid-cols-2 gap-2">
+          <!-- Ô SỐ LIỆU CHẾ ĐỘ THÁNG (MẶC ĐỊNH) -->
+          <div id="monthly-summary-cards" class="grid grid-cols-2 gap-2">
+            <div class="p-2.5 rounded-2xl bg-teal-50/80 border border-teal-200/80">
+              <p id="lbl-cumulative-remain" class="text-[10px] font-bold text-teal-800 uppercase">Lũy kế còn lại</p>
+              <p id="month-cumulative-remain" class="text-sm font-extrabold text-teal-700 mt-0.5">0 ₫</p>
+              <p class="text-[10px] text-slate-500 mt-0.5">Tổng thu - chi đến hết tháng</p>
+            </div>
+            <div class="p-2.5 rounded-2xl bg-rose-50/80 border border-rose-200/80">
+              <p id="lbl-month-expense" class="text-[10px] font-bold text-rose-700 uppercase">Đã chi trong tháng</p>
+              <p id="month-total-expense" class="text-sm font-extrabold text-rose-600 mt-0.5">0 ₫</p>
+              <p class="text-[10px] text-slate-500 mt-0.5">Tổng chi phát sinh trong kỳ</p>
+            </div>
+          </div>
+
+          <!-- Ô SỐ LIỆU CHẾ ĐỘ CẢ NĂM (CHỈ HIỆN KHI CHỌN "CẢ NĂM") -->
+          <div id="annual-summary-cards" class="hidden grid-cols-3 gap-2">
             <div class="p-2.5 rounded-2xl bg-emerald-50/80 border border-emerald-100">
               <p class="text-[10px] font-bold text-emerald-700 uppercase">Tổng Thu Năm</p>
-              <p id="year-total-income" class="text-sm font-extrabold text-emerald-700 mt-0.5">0 ₫</p>
+              <p id="year-total-income" class="text-xs sm:text-sm font-extrabold text-emerald-700 mt-0.5">0 ₫</p>
             </div>
             <div class="p-2.5 rounded-2xl bg-rose-50/80 border border-rose-100">
               <p class="text-[10px] font-bold text-rose-700 uppercase">Tổng Chi Năm</p>
-              <p id="year-total-expense" class="text-sm font-extrabold text-rose-600 mt-0.5">0 ₫</p>
+              <p id="year-total-expense" class="text-xs sm:text-sm font-extrabold text-rose-600 mt-0.5">0 ₫</p>
+            </div>
+            <div class="p-2.5 rounded-2xl bg-teal-50/80 border border-teal-200/80">
+              <p class="text-[10px] font-bold text-teal-800 uppercase">Lũy kế cuối năm</p>
+              <p id="year-cumulative-remain" class="text-xs sm:text-sm font-extrabold text-teal-700 mt-0.5">0 ₫</p>
             </div>
           </div>
-          <div class="h-52 w-full"><canvas id="annualChart"></canvas></div>
+
+          <div class="h-56 w-full"><canvas id="annualChart"></canvas></div>
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
@@ -427,6 +447,7 @@
               <option value="Hóa đơn">⚡ Hóa đơn</option>
               <option value="Mua sắm">🛍️ Mua sắm</option>
               <option value="Lương/Thưởng">💰 Lương/Thưởng</option>
+              <option value="Khác">📦 Khác</option>
             </select>
           </div>
           <div id="expense-list" class="space-y-2.5"></div>
@@ -613,9 +634,12 @@
   <div id="modal-expense" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 modal-pop space-y-3.5 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center">
-        <h3 class="font-extrabold text-slate-900 text-base">Ghi giao dịch mới</h3>
+        <h3 id="exp-modal-title" class="font-extrabold text-slate-900 text-base">Ghi giao dịch mới</h3>
         <button type="button" onclick="closeModal('modal-expense')" class="w-9 h-9 bg-slate-100 rounded-full flex items-center justify-center text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
+      <input type="hidden" id="exp-edit-id">
+      <input type="hidden" id="exp-edit-mode" value="normal">
+
       <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-2xl">
         <button type="button" id="btn-type-expense" onclick="setTxType('expense')" class="py-2.5 rounded-xl text-xs font-extrabold bg-rose-500 text-white shadow-xs">➖ Khoản Chi</button>
         <button type="button" id="btn-type-income" onclick="setTxType('income')" class="py-2.5 rounded-xl text-xs font-extrabold text-slate-600">➕ Khoản Thu</button>
@@ -630,7 +654,7 @@
           <label class="text-xs font-bold text-slate-500">Nội dung</label>
           <input type="text" id="exp-note" placeholder="Ví dụ: Lương tháng, tiền học phí, tiền mạng..." class="w-full mt-1 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm outline-none">
         </div>
-        <div class="grid grid-cols-3 gap-2">
+        <div id="exp-meta-grid" class="grid grid-cols-3 gap-2">
           <div>
             <label class="text-xs font-bold text-slate-500">Danh mục</label>
             <select id="exp-cat" class="w-full mt-1 px-2.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-semibold">
@@ -652,13 +676,13 @@
               <option value="Cả nhà">🏡 Cả nhà</option>
             </select>
           </div>
-          <div>
+          <div id="exp-date-wrapper">
             <label class="text-xs font-bold text-slate-500">Ngày</label>
             <input type="date" id="exp-date" class="w-full mt-1 px-2 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-semibold">
           </div>
         </div>
 
-        <label class="flex items-start gap-2.5 p-3 rounded-2xl bg-teal-50/80 border border-teal-200/80 cursor-pointer">
+        <label id="exp-recurring-wrapper" class="flex items-start gap-2.5 p-3 rounded-2xl bg-teal-50/80 border border-teal-200/80 cursor-pointer">
           <input type="checkbox" id="exp-is-recurring" class="w-4 h-4 mt-0.5 accent-teal-600 rounded shrink-0">
           <div>
             <span class="text-xs font-extrabold text-teal-950 block">🔁 Đánh dấu khoản cố định hàng tháng</span>
@@ -666,7 +690,7 @@
           </div>
         </label>
 
-        <button type="button" onclick="addExpense()" class="w-full py-3.5 bg-gradient-to-r from-teal-600 to-emerald-600 text-white font-extrabold rounded-2xl shadow-lg active:scale-95">Lưu giao dịch</button>
+        <button type="button" id="btn-save-expense" onclick="addExpense()" class="w-full py-3.5 bg-gradient-to-r from-teal-600 to-emerald-600 text-white font-extrabold rounded-2xl shadow-lg active:scale-95">Lưu giao dịch</button>
       </div>
     </div>
   </div>
@@ -867,11 +891,12 @@
   <div id="modal-task" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 modal-pop space-y-3.5 max-h-[90vh] overflow-y-auto">
       <div class="flex justify-between items-center">
-        <h3 class="font-extrabold text-slate-900 text-base">Giao nhiệm vụ gia đình</h3>
+        <h3 id="task-modal-title" class="font-extrabold text-slate-900 text-base">Giao nhiệm vụ gia đình</h3>
         <button type="button" onclick="closeModal('modal-task')" class="w-9 h-9 bg-slate-100 rounded-full flex items-center justify-center text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
+      <input type="hidden" id="task-edit-id">
       <div class="space-y-3">
-        <div>
+        <div id="task-preset-wrapper">
           <label class="text-xs font-bold text-teal-700 flex items-center gap-1">
             <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Chọn nhanh từ 20 gợi ý cơ bản
           </label>
@@ -938,7 +963,7 @@
         <div class="p-2.5 rounded-2xl bg-amber-50/80 border border-amber-200/70 text-[11px] text-amber-900 font-medium leading-snug">
           📌 Hoàn thành <b>trước/đúng hạn</b> và được Cha/Mẹ duyệt sẽ nhận <b>+sao thưởng</b>. Nếu nộp trễ hoặc quá hạn sẽ tính <b>điểm trừ (-sao)</b>. Nhắc trước hạn 1 ngày.
         </div>
-        <button type="button" onclick="addTask()" class="w-full py-3.5 bg-gradient-to-r from-teal-600 to-emerald-600 text-white font-extrabold rounded-2xl shadow-lg active:scale-95">Giao nhiệm vụ</button>
+        <button type="button" id="btn-save-task" onclick="addTask()" class="w-full py-3.5 bg-gradient-to-r from-teal-600 to-emerald-600 text-white font-extrabold rounded-2xl shadow-lg active:scale-95">Giao nhiệm vụ</button>
       </div>
     </div>
   </div>
@@ -2124,13 +2149,66 @@
     };
     window.openPushModal = () => { applyDevicePrefsToUI(); updatePushModalUI(); openModal('modal-push'); };
 
-    window.openTransactionModal = function(type) {
-      document.getElementById('exp-date').value = getTodayISO();
-      document.getElementById('exp-amount').value = '';
-      document.getElementById('exp-amount-words').innerText = '';
-      document.getElementById('exp-note').value = '';
-      document.getElementById('exp-is-recurring').checked = false;
-      setTxType(type);
+    window.openTransactionModal = function(type, editId = null, editMode = 'normal') {
+      const titleEl = document.getElementById('exp-modal-title');
+      const editIdEl = document.getElementById('exp-edit-id');
+      const editModeEl = document.getElementById('exp-edit-mode');
+      const recWrap = document.getElementById('exp-recurring-wrapper');
+      const dateWrap = document.getElementById('exp-date-wrapper');
+      const metaGrid = document.getElementById('exp-meta-grid');
+      const saveBtn = document.getElementById('btn-save-expense');
+
+      if (editId !== null) {
+        editIdEl.value = String(editId);
+        editModeEl.value = editMode;
+
+        if (editMode === 'recurring') {
+          const rec = (appState.recurringExpenses || []).find(r => String(r.id) === String(editId));
+          if (!rec) return;
+          titleEl.innerText = "Sửa khoản Thu/Chi cố định hàng tháng";
+          saveBtn.innerText = "Cập nhật khoản cố định";
+          setTxType(rec.type || 'expense');
+          const amtNum = Number(rec.amount || 0);
+          document.getElementById('exp-amount').value = amtNum ? amtNum.toLocaleString('vi-VN') : '';
+          document.getElementById('exp-amount-words').innerText = readMoneyVietnamese(amtNum);
+          document.getElementById('exp-note').value = rec.note || '';
+          document.getElementById('exp-cat').value = rec.category || 'Khác';
+          document.getElementById('exp-who').value = rec.who || 'Cả nhà';
+          if (recWrap) recWrap.classList.add('hidden');
+          if (dateWrap) dateWrap.classList.add('hidden');
+          if (metaGrid) { metaGrid.classList.remove('grid-cols-3'); metaGrid.classList.add('grid-cols-2'); }
+        } else {
+          const item = (appState.expenses || []).find(e => String(e.id) === String(editId));
+          if (!item) return;
+          titleEl.innerText = "Chỉnh sửa giao dịch Thu - Chi";
+          saveBtn.innerText = "Cập nhật giao dịch";
+          setTxType(item.type || 'expense');
+          const amtNum = Number(item.amount || 0);
+          document.getElementById('exp-amount').value = amtNum ? amtNum.toLocaleString('vi-VN') : '';
+          document.getElementById('exp-amount-words').innerText = readMoneyVietnamese(amtNum);
+          document.getElementById('exp-note').value = item.note || '';
+          document.getElementById('exp-cat').value = item.category || 'Khác';
+          document.getElementById('exp-who').value = item.who || 'Bố';
+          document.getElementById('exp-date').value = item.isoDate || getTodayISO();
+          if (recWrap) recWrap.classList.add('hidden');
+          if (dateWrap) dateWrap.classList.remove('hidden');
+          if (metaGrid) { metaGrid.classList.remove('grid-cols-2'); metaGrid.classList.add('grid-cols-3'); }
+        }
+      } else {
+        titleEl.innerText = "Ghi giao dịch mới";
+        saveBtn.innerText = "Lưu giao dịch";
+        editIdEl.value = "";
+        editModeEl.value = "normal";
+        document.getElementById('exp-date').value = getTodayISO();
+        document.getElementById('exp-amount').value = '';
+        document.getElementById('exp-amount-words').innerText = '';
+        document.getElementById('exp-note').value = '';
+        document.getElementById('exp-is-recurring').checked = false;
+        if (recWrap) recWrap.classList.remove('hidden');
+        if (dateWrap) dateWrap.classList.remove('hidden');
+        if (metaGrid) { metaGrid.classList.remove('grid-cols-2'); metaGrid.classList.add('grid-cols-3'); }
+        setTxType(type || 'expense');
+      }
       openModal('modal-expense');
     };
 
@@ -2163,6 +2241,8 @@
     const formatVND = n => Number(n || 0).toLocaleString('vi-VN') + ' ₫';
 
     window.addExpense = function() {
+      const editId = document.getElementById('exp-edit-id').value;
+      const editMode = document.getElementById('exp-edit-mode').value || 'normal';
       const amount = parseMoneyValue(document.getElementById('exp-amount').value);
       const note = document.getElementById('exp-note').value.trim();
       const category = document.getElementById('exp-cat').value;
@@ -2173,6 +2253,44 @@
       if (!amount || amount <= 0) return showToast("Vui lòng nhập số tiền hợp lệ!");
       const [y, m, d] = isoDate.split('-');
       const finalNote = note || category;
+
+      if (editId) {
+        if (editMode === 'recurring') {
+          const recIdx = (appState.recurringExpenses || []).findIndex(r => String(r.id) === String(editId));
+          if (recIdx !== -1) {
+            appState.recurringExpenses[recIdx] = {
+              ...appState.recurringExpenses[recIdx],
+              type: currentTxType,
+              amount,
+              note: finalNote,
+              category,
+              who
+            };
+          }
+          closeModal('modal-expense');
+          saveState();
+          showToast("✅ Đã cập nhật khoản Thu/Chi cố định hàng tháng!");
+        } else {
+          const txIdx = (appState.expenses || []).findIndex(e => String(e.id) === String(editId));
+          if (txIdx !== -1) {
+            appState.expenses[txIdx] = {
+              ...appState.expenses[txIdx],
+              type: currentTxType,
+              amount,
+              note: finalNote,
+              category,
+              who,
+              isoDate,
+              date: `${d}/${m}/${y}`
+            };
+          }
+          closeModal('modal-expense');
+          saveState();
+          showToast("✅ Đã cập nhật nội dung giao dịch Thu - Chi!");
+        }
+        return;
+      }
+
       const txId = Date.now();
       let recurringId = null;
 
@@ -2250,7 +2368,7 @@
     // =========================================================================
     // XUẤT FILE EXCEL (.XLSX) ĐẸP, RÕ RÀNG, KHÔNG NHẢY DÒNG / CHE DỮ LIỆU
     // =========================================================================
-    window.exportFinanceExcel = function() {
+    window.exportFinanceExcel = async function() {
       if (typeof XLSX === 'undefined') {
         return showToast("⚠️ Thư viện xuất Excel đang tải, vui lòng thử lại sau 2 giây!");
       }
@@ -2391,8 +2509,73 @@
         ? `Tai_Chinh_H3K_Nam_${selectedYear}.xlsx`
         : `Tai_Chinh_H3K_Thang_${selectedMonth}_${selectedYear}.xlsx`;
 
-      XLSX.writeFile(wb, fileName);
-      showToast(`📊 Đã xuất file Excel: ${fileName}`);
+      const mimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+      const wbArray = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+      const blob = new Blob([wbArray], { type: mimeType });
+      const isMobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+
+      // 1. Ưu tiên dùng H3kSystemBridge / Capacitor Filesystem + Share nếu chạy trên APK Android
+      try {
+        const capPlugins = window.Capacitor && window.Capacitor.Plugins;
+        if (capPlugins && capPlugins.Filesystem && capPlugins.Share) {
+          const base64Data = XLSX.write(wb, { bookType: "xlsx", type: "base64" });
+          const saved = await capPlugins.Filesystem.writeFile({
+            path: fileName,
+            data: base64Data,
+            directory: "CACHE"
+          });
+          await capPlugins.Share.share({
+            title: fileName,
+            text: `Báo cáo tài chính gia đình H3K (${periodTitle})`,
+            url: saved.uri,
+            dialogTitle: "Mở bằng Excel hoặc Lưu file"
+          });
+          showToast(`📊 Đã tạo file ${fileName}. Chọn ứng dụng Excel / Drive / Zalo để mở hoặc lưu!`);
+          return;
+        }
+      } catch (e) {
+        console.warn("Capacitor Filesystem/Share fallback:", e);
+      }
+
+      // 2. Trên trình duyệt điện thoại (Android/iOS): Mở bảng Chia sẻ hệ thống (Web Share API) để lưu vào Drive, Zalo hoặc mở bằng Excel
+      if (isMobileDevice && navigator.share) {
+        try {
+          const fileObj = new File([blob], fileName, { type: mimeType });
+          if (!navigator.canShare || navigator.canShare({ files: [fileObj] })) {
+            await navigator.share({
+              files: [fileObj],
+              title: fileName,
+              text: `Báo cáo tài chính gia đình H3K (${periodTitle})`
+            });
+            showToast(`📊 Đã xuất file ${fileName}!`);
+            return;
+          }
+        } catch (err) {
+          if (err && err.name === "AbortError") return;
+          console.warn("Web Share API fallback:", err);
+        }
+      }
+
+      // 3. Trên PC hoặc trình duyệt hỗ trợ tải trực tiếp qua Blob URL
+      try {
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = fileName;
+        a.style.display = "none";
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(blobUrl);
+        }, 1500);
+        showToast(isMobileDevice
+          ? `📊 Đã tải ${fileName}! Mở ứng dụng "Tệp của bạn" (Files) -> mục "Tải xuống" (Downloads) để xem.`
+          : `📊 Đã tải xuống file Excel: ${fileName}`);
+      } catch (fallbackErr) {
+        XLSX.writeFile(wb, fileName);
+        showToast(`📊 Đã xuất file Excel: ${fileName}`);
+      }
     };
 
     // =========================================================================
@@ -2651,11 +2834,35 @@
       return Date.now() > deadline;
     }
 
-    window.openTaskModal = function() {
-      document.getElementById('task-preset').value = "";
-      document.getElementById('task-title').value = "";
-      document.getElementById('task-due-date').value = getTodayISO();
-      document.getElementById('task-due-time').value = "20:00";
+    window.openTaskModal = function(editId = null) {
+      const titleEl = document.getElementById('task-modal-title');
+      const editIdEl = document.getElementById('task-edit-id');
+      const presetWrap = document.getElementById('task-preset-wrapper');
+      const saveBtn = document.getElementById('btn-save-task');
+
+      if (editId !== null) {
+        const task = (appState.tasks || []).find(t => String(t.id) === String(editId));
+        if (!task) return;
+        titleEl.innerText = "Chỉnh sửa nhiệm vụ đã giao";
+        saveBtn.innerText = "Cập nhật nhiệm vụ";
+        editIdEl.value = String(task.id);
+        if (presetWrap) presetWrap.classList.add('hidden');
+        document.getElementById('task-preset').value = "";
+        document.getElementById('task-title').value = task.title || "";
+        document.getElementById('task-who').value = task.who || "Khoa";
+        document.getElementById('task-stars').value = String(Math.abs(Number(task.stars || 2)));
+        document.getElementById('task-due-date').value = task.dueDate || getTodayISO();
+        document.getElementById('task-due-time').value = task.dueTime || "20:00";
+      } else {
+        titleEl.innerText = "Giao nhiệm vụ gia đình";
+        saveBtn.innerText = "Giao nhiệm vụ";
+        editIdEl.value = "";
+        if (presetWrap) presetWrap.classList.remove('hidden');
+        document.getElementById('task-preset').value = "";
+        document.getElementById('task-title').value = "";
+        document.getElementById('task-due-date').value = getTodayISO();
+        document.getElementById('task-due-time').value = "20:00";
+      }
       openModal('modal-task');
     };
 
@@ -2668,12 +2875,39 @@
     };
 
     window.addTask = function() {
+      const editId = document.getElementById('task-edit-id').value;
       const title = document.getElementById('task-title').value.trim();
       const who = document.getElementById('task-who').value;
       const stars = Number(document.getElementById('task-stars').value);
       const dueDate = document.getElementById('task-due-date').value || getTodayISO();
       const dueTime = document.getElementById('task-due-time').value || "20:00";
       if (!title) return showToast("Vui lòng nhập hoặc chọn tên nhiệm vụ!");
+
+      if (editId) {
+        const idx = (appState.tasks || []).findIndex(t => String(t.id) === String(editId));
+        if (idx !== -1) {
+          const existing = appState.tasks[idx];
+          const updatedAwarded = existing.approved
+            ? (Number(existing.awardedStars || 0) < 0 ? -Math.abs(stars) : Math.abs(stars))
+            : existing.awardedStars;
+          appState.tasks[idx] = {
+            ...existing,
+            title,
+            who,
+            stars,
+            dueDate,
+            dueTime,
+            awardedStars: updatedAwarded
+          };
+        }
+        document.getElementById('task-edit-id').value = '';
+        document.getElementById('task-title').value = '';
+        closeModal('modal-task');
+        saveState();
+        showToast("✅ Đã cập nhật thông tin nhiệm vụ!");
+        return;
+      }
+
       appState.tasks.unshift({
         id: Date.now(),
         title,
@@ -2896,6 +3130,48 @@
     }
     window.speakVietnameseText = speakVietnameseText;
 
+    function initDefaultFinancePeriod() {
+      const now = new Date();
+      const curYear = String(now.getFullYear());
+      const curMonth = String(now.getMonth() + 1).padStart(2, '0');
+      const yearSel = document.getElementById('chart-year-select');
+      const monthSel = document.getElementById('export-month-select');
+      if (yearSel) {
+        if (!Array.from(yearSel.options).some(o => o.value === curYear)) {
+          const opt = document.createElement('option');
+          opt.value = curYear;
+          opt.textContent = `Năm ${curYear}`;
+          yearSel.appendChild(opt);
+        }
+        yearSel.value = curYear;
+      }
+      if (monthSel) {
+        monthSel.value = curMonth;
+      }
+    }
+
+    function calculateCumulativeRemainUpTo(yearStr, monthStrOrAll) {
+      const targetYear = Number(yearStr);
+      const targetMonth = monthStrOrAll === 'all' ? 12 : Number(monthStrOrAll);
+      let totalInc = 0;
+      let totalExp = 0;
+
+      (appState.expenses || []).forEach(item => {
+        const iso = item.isoDate || getTodayISO();
+        const parts = iso.split('-');
+        const y = Number(parts[0]);
+        const m = Number(parts[1]);
+        if (!y || !m) return;
+
+        if (y < targetYear || (y === targetYear && m <= targetMonth)) {
+          if ((item.type || 'expense') === 'income') totalInc += Number(item.amount || 0);
+          else totalExp += Number(item.amount || 0);
+        }
+      });
+
+      return totalInc - totalExp;
+    }
+
     function renderFinance() {
       document.getElementById('fin-savings-amount').innerText = formatVND(appState.savings);
       document.getElementById('fin-savings-goal').innerText = formatVND(appState.savingsGoal);
@@ -2929,6 +3205,9 @@
                 <span class="text-xs font-extrabold ${isInc ? 'text-emerald-600' : 'text-rose-600'}">
                   ${isInc ? '+' : '-'}${formatVND(r.amount)}
                 </span>
+                <button type="button" onclick="openTransactionModal('${r.type || 'expense'}', ${r.id}, 'recurring')" title="Sửa khoản cố định" class="p-1.5 rounded-lg text-slate-400 active:text-sky-600 active:bg-sky-50 transition">
+                  <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                </button>
                 <button type="button" onclick="toggleRecurringItem(${r.id})" title="Bật/Tắt tự động" class="p-1.5 rounded-lg bg-slate-100 text-slate-600 active:scale-95">
                   <i data-lucide="${isActive ? 'pause' : 'play'}" class="w-3.5 h-3.5"></i>
                 </button>
@@ -2944,7 +3223,57 @@
       const filter = document.getElementById('filter-category').value;
       const selectedYear = document.getElementById('chart-year-select').value;
       const selectedMonth = document.getElementById('export-month-select').value;
-      const datePrefix = selectedMonth === 'all' ? `${selectedYear}` : `${selectedYear}-${selectedMonth}`;
+      const isAnnualMode = selectedMonth === 'all';
+      const datePrefix = isAnnualMode ? `${selectedYear}` : `${selectedYear}-${selectedMonth}`;
+
+      const monthlyCards = document.getElementById('monthly-summary-cards');
+      const annualCards = document.getElementById('annual-summary-cards');
+      const chartTitle = document.getElementById('finance-chart-title');
+      const chartSubtitle = document.getElementById('finance-chart-subtitle');
+
+      if (isAnnualMode) {
+        if (monthlyCards) { monthlyCards.classList.add('hidden'); monthlyCards.classList.remove('grid'); }
+        if (annualCards) { annualCards.classList.remove('hidden'); annualCards.classList.add('grid'); }
+        if (chartTitle) chartTitle.innerText = `Mức chi theo danh mục – Năm ${selectedYear}`;
+        if (chartSubtitle) chartSubtitle.innerText = `Tổng hợp các mục đã chi cả năm & Xuất báo cáo Excel`;
+
+        const yearExpenses = appState.expenses.filter(e => (e.isoDate || '').startsWith(selectedYear));
+        const yearInc = yearExpenses.filter(e => (e.type || 'expense') === 'income').reduce((s, e) => s + Number(e.amount || 0), 0);
+        const yearExp = yearExpenses.filter(e => (e.type || 'expense') === 'expense').reduce((s, e) => s + Number(e.amount || 0), 0);
+        const cumEndYear = calculateCumulativeRemainUpTo(selectedYear, 'all');
+
+        document.getElementById('year-total-income').innerText = formatVND(yearInc);
+        document.getElementById('year-total-expense').innerText = formatVND(yearExp);
+        const yrCumEl = document.getElementById('year-cumulative-remain');
+        if (yrCumEl) {
+          yrCumEl.innerText = formatVND(cumEndYear);
+          yrCumEl.className = `text-xs sm:text-sm font-extrabold mt-0.5 ${cumEndYear < 0 ? 'text-rose-600' : 'text-teal-700'}`;
+        }
+      } else {
+        if (monthlyCards) { monthlyCards.classList.remove('hidden'); monthlyCards.classList.add('grid'); }
+        if (annualCards) { annualCards.classList.add('hidden'); annualCards.classList.remove('grid'); }
+        const monthNumLabel = Number(selectedMonth);
+        if (chartTitle) chartTitle.innerText = `Mức chi theo danh mục – Tháng ${monthNumLabel}/${selectedYear}`;
+        if (chartSubtitle) chartSubtitle.innerText = `Chỉ hiển thị các mục đã chi trong tháng ${monthNumLabel}`;
+
+        const monthExp = appState.expenses
+          .filter(e => (e.type || 'expense') === 'expense' && (e.isoDate || '').startsWith(datePrefix))
+          .reduce((s, e) => s + Number(e.amount || 0), 0);
+        const cumRemain = calculateCumulativeRemainUpTo(selectedYear, selectedMonth);
+
+        const lblCum = document.getElementById('lbl-cumulative-remain');
+        const lblExp = document.getElementById('lbl-month-expense');
+        if (lblCum) lblCum.innerText = `Lũy kế còn lại (T${monthNumLabel})`;
+        if (lblExp) lblExp.innerText = `Đã chi tháng ${monthNumLabel}`;
+
+        const cumEl = document.getElementById('month-cumulative-remain');
+        if (cumEl) {
+          cumEl.innerText = formatVND(cumRemain);
+          cumEl.className = `text-sm font-extrabold mt-0.5 ${cumRemain < 0 ? 'text-rose-600' : 'text-teal-700'}`;
+        }
+        const expEl = document.getElementById('month-total-expense');
+        if (expEl) expEl.innerText = formatVND(monthExp);
+      }
 
       const list = appState.expenses.filter(e => {
         if (datePrefix && !(e.isoDate || '').startsWith(datePrefix)) return false;
@@ -2967,11 +3296,12 @@
                 <p class="text-[11px] text-slate-500 font-medium">${getMemberDisplayName(e.who)} • ${e.date} ${e.recurringId ? '• 🔁 Cố định' : ''}</p>
               </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <span class="text-sm font-extrabold ${isInc ? 'text-emerald-600' : 'text-rose-600'}">
+            <div class="flex items-center gap-1 shrink-0">
+              <span class="text-sm font-extrabold mr-1 ${isInc ? 'text-emerald-600' : 'text-rose-600'}">
                 ${isInc ? '+' : '-'}${formatVND(e.amount)}
               </span>
-              <button type="button" onclick="deleteExpense(${e.id})" class="p-1.5 text-slate-300 active:text-rose-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+              <button type="button" onclick="openTransactionModal('${e.type || 'expense'}', ${e.id}, 'normal')" title="Chỉnh sửa giao dịch" class="p-1.5 rounded-lg text-slate-400 active:text-sky-600 active:bg-white transition"><i data-lucide="edit-3" class="w-4 h-4"></i></button>
+              <button type="button" onclick="deleteExpense(${e.id})" title="Xóa giao dịch" class="p-1.5 rounded-lg text-slate-300 active:text-rose-500 active:bg-white transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
             </div>
           </div>
         `;
@@ -2982,42 +3312,71 @@
       const ctx = document.getElementById('annualChart');
       if (!ctx || typeof Chart === 'undefined') return;
       const selectedYear = document.getElementById('chart-year-select').value;
-      const months = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'];
-      const incomeData = new Array(12).fill(0);
-      const expenseData = new Array(12).fill(0);
+      const selectedMonth = document.getElementById('export-month-select').value;
+      const datePrefix = selectedMonth === 'all' ? `${selectedYear}` : `${selectedYear}-${selectedMonth}`;
 
-      appState.expenses.forEach(item => {
+      // Gom nhóm CHỈ CÁC KHOẢN CHI theo từng danh mục
+      const categoryTotals = {};
+      (appState.expenses || []).forEach(item => {
+        if ((item.type || 'expense') !== 'expense') return;
         const iso = item.isoDate || getTodayISO();
-        if (!iso.startsWith(selectedYear)) return;
-        const monthIndex = Number(iso.split('-')[1]) - 1;
-        if (monthIndex >= 0 && monthIndex < 12) {
-          if ((item.type || 'expense') === 'income') incomeData[monthIndex] += Number(item.amount);
-          else expenseData[monthIndex] += Number(item.amount);
-        }
+        if (!iso.startsWith(datePrefix)) return;
+        const cat = item.category || 'Khác';
+        categoryTotals[cat] = (categoryTotals[cat] || 0) + Number(item.amount || 0);
       });
 
-      document.getElementById('year-total-income').innerText = formatVND(incomeData.reduce((a, b) => a + b, 0));
-      document.getElementById('year-total-expense').innerText = formatVND(expenseData.reduce((a, b) => a + b, 0));
+      // Sắp xếp từ mục chi nhiều nhất đến ít nhất
+      const sortedEntries = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1]);
+      const labels = sortedEntries.length ? sortedEntries.map(e => e[0]) : ['Chưa có khoản chi'];
+      const values = sortedEntries.length ? sortedEntries.map(e => e[1]) : [0];
+      const totalExpenseSum = values.reduce((a, b) => a + b, 0);
+
+      const palette = ['#f43f5e', '#f97316', '#eab308', '#0d9488', '#3b82f6', '#8b5cf6', '#ec4899'];
+      const barColors = labels.map((_, idx) => sortedEntries.length ? palette[idx % palette.length] : '#cbd5e1');
 
       if (annualChartInstance) annualChartInstance.destroy();
       annualChartInstance = new Chart(ctx, {
         type: 'bar',
         data: {
-          labels: months,
+          labels: labels,
           datasets: [
-            { label: 'Thu nhập', data: incomeData, backgroundColor: '#10b981', borderRadius: 6, barPercentage: 0.7 },
-            { label: 'Chi tiêu', data: expenseData, backgroundColor: '#f43f5e', borderRadius: 6, barPercentage: 0.7 }
+            {
+              label: 'Số tiền đã chi',
+              data: values,
+              backgroundColor: barColors,
+              borderRadius: 8,
+              barPercentage: 0.65
+            }
           ]
         },
         options: {
-          responsive: true, maintainAspectRatio: false,
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
           plugins: {
-            legend: { position: 'top', labels: { boxWidth: 10, usePointStyle: true, font: { size: 11, weight: '700' } } },
-            tooltip: { callbacks: { label: c => `${c.dataset.label}: ${Number(c.raw).toLocaleString('vi-VN')} ₫` } }
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: c => {
+                  const val = Number(c.raw || 0);
+                  const pct = totalExpenseSum > 0 ? Math.round((val / totalExpenseSum) * 100) : 0;
+                  return ` Đã chi: ${val.toLocaleString('vi-VN')} ₫ (${pct}%)`;
+                }
+              }
+            }
           },
           scales: {
-            x: { grid: { display: false }, ticks: { font: { size: 10, weight: '700' } } },
-            y: { border: { display: false }, ticks: { font: { size: 10 }, callback: v => v >= 1000000 ? (v / 1000000) + 'Tr' : (v / 1000) + 'k' } }
+            x: {
+              border: { display: false },
+              ticks: {
+                font: { size: 10, weight: '600' },
+                callback: v => v >= 1000000 ? (v / 1000000) + 'Tr' : (v >= 1000 ? (v / 1000) + 'k' : v)
+              }
+            },
+            y: {
+              grid: { display: false },
+              ticks: { font: { size: 11, weight: '700' }, color: '#1e293b' }
+            }
           }
         }
       });
@@ -3223,7 +3582,8 @@
               </div>
               <div class="flex items-center gap-1 shrink-0">
                 ${approveButtons}
-                <button type="button" onclick="deleteTask(${t.id})" class="text-slate-300 active:text-rose-500 p-1.5"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                ${parentUser ? `<button type="button" onclick="openTaskModal(${t.id})" title="Chỉnh sửa nhiệm vụ" class="p-1.5 rounded-lg text-slate-400 active:text-sky-600 active:bg-slate-100 transition"><i data-lucide="edit-3" class="w-4 h-4"></i></button>` : ''}
+                ${parentUser ? `<button type="button" onclick="deleteTask(${t.id})" title="Xóa nhiệm vụ" class="p-1.5 rounded-lg text-slate-300 active:text-rose-500 active:bg-slate-100 transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
               </div>
             </div>
           </div>
@@ -3231,6 +3591,7 @@
       }).join('') : `<p class="text-xs text-center text-slate-400 py-4">Chưa có nhiệm vụ nào được giao.</p>`;
     }
 
+    initDefaultFinancePeriod();
     checkOnboardingRole();
     applyDevicePrefsToUI();
     if (window.lucide) window.lucide.createIcons();
