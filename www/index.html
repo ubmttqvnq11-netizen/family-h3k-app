@@ -434,23 +434,56 @@
           <div id="recurring-list" class="space-y-2"></div>
         </div>
 
-        <!-- LỊCH SỬ THU - CHI -->
-        <div class="bento-card rounded-3xl p-4">
-          <div class="flex items-center justify-between mb-3 gap-2">
+        <!-- LỊCH SỬ THU - CHI (TÁCH RIÊNG 2 NHÓM) -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between px-1 gap-2">
             <h3 class="font-extrabold text-slate-800 text-sm">Lịch sử Thu - Chi</h3>
-            <select id="filter-category" onchange="renderFinance()" class="text-xs bg-slate-100 border border-slate-200/80 rounded-xl px-2.5 py-1.5 font-bold text-slate-700 outline-none">
+            <select id="filter-category" onchange="renderFinance()" class="text-xs bg-white border border-slate-200/80 rounded-xl px-2.5 py-1.5 font-bold text-slate-700 shadow-2xs outline-none">
               <option value="all">Tất cả giao dịch</option>
-              <option value="income">➕ Chỉ khoản Thu</option>
-              <option value="expense">➖ Chỉ khoản Chi</option>
+              <option value="income">➕ Chỉ hiện mục Thu</option>
+              <option value="expense">➖ Chỉ hiện mục Chi</option>
               <option value="Ăn uống">🍜 Ăn uống</option>
+              <option value="Siêu thị">🛒 Siêu thị</option>
               <option value="Học tập">📚 Học tập</option>
               <option value="Hóa đơn">⚡ Hóa đơn</option>
               <option value="Mua sắm">🛍️ Mua sắm</option>
+              <option value="Sửa chửa">🔧 Sửa chửa</option>
+              <option value="Nhang đền, trái cây">🪔 Nhang đền, trái cây</option>
+              <option value="Hiếu hỷ">🧧 Hiếu hỷ</option>
               <option value="Lương/Thưởng">💰 Lương/Thưởng</option>
               <option value="Khác">📦 Khác</option>
             </select>
           </div>
-          <div id="expense-list" class="space-y-2.5"></div>
+
+          <!-- KHỐI 1: CÁC KHOẢN THU -->
+          <div id="income-section-card" class="bento-card rounded-3xl p-4 border-emerald-200/70">
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-emerald-100">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-extrabold">➕</span>
+                <div>
+                  <h4 class="font-extrabold text-emerald-900 text-xs sm:text-sm">Các khoản Thu</h4>
+                  <p id="income-count-label" class="text-[10px] text-emerald-600 font-semibold">0 giao dịch</p>
+                </div>
+              </div>
+              <span id="income-section-total" class="text-xs sm:text-sm font-extrabold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-xl border border-emerald-200/60">+0 ₫</span>
+            </div>
+            <div id="income-list" class="space-y-2.5"></div>
+          </div>
+
+          <!-- KHỐI 2: CÁC KHOẢN CHI -->
+          <div id="expense-section-card" class="bento-card rounded-3xl p-4 border-rose-200/70">
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-rose-100">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center text-xs font-extrabold">➖</span>
+                <div>
+                  <h4 class="font-extrabold text-rose-900 text-xs sm:text-sm">Các khoản Chi</h4>
+                  <p id="expense-count-label" class="text-[10px] text-rose-600 font-semibold">0 giao dịch</p>
+                </div>
+              </div>
+              <span id="expense-section-total" class="text-xs sm:text-sm font-extrabold text-rose-600 bg-rose-50 px-2.5 py-1 rounded-xl border border-rose-200/60">-0 ₫</span>
+            </div>
+            <div id="expense-list" class="space-y-2.5"></div>
+          </div>
         </div>
       </section>
 
@@ -654,31 +687,54 @@
           <label class="text-xs font-bold text-slate-500">Nội dung</label>
           <input type="text" id="exp-note" placeholder="Ví dụ: Lương tháng, tiền học phí, tiền mạng..." class="w-full mt-1 px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-sm outline-none">
         </div>
-        <div id="exp-meta-grid" class="grid grid-cols-3 gap-2">
+        <div id="exp-meta-grid" class="grid grid-cols-2 gap-2">
           <div>
             <label class="text-xs font-bold text-slate-500">Danh mục</label>
             <select id="exp-cat" class="w-full mt-1 px-2.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-semibold">
               <option value="Ăn uống">🍜 Ăn uống</option>
+              <option value="Siêu thị">🛒 Siêu thị</option>
               <option value="Học tập">📚 Học tập</option>
               <option value="Hóa đơn">⚡ Hóa đơn</option>
               <option value="Mua sắm">🛍️ Mua sắm</option>
+              <option value="Sửa chửa">🔧 Sửa chửa</option>
+              <option value="Nhang đền, trái cây">🪔 Nhang đền, trái cây</option>
+              <option value="Hiếu hỷ">🧧 Hiếu hỷ</option>
               <option value="Lương/Thưởng">💰 Lương/Thưởng</option>
               <option value="Khác">📦 Khác</option>
             </select>
           </div>
-          <div>
-            <label class="text-xs font-bold text-slate-500">Thành viên</label>
-            <select id="exp-who" class="w-full mt-1 px-2.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-semibold">
-              <option value="Bố">👨 Cha Kiệt</option>
-              <option value="Mẹ">👩 Mẹ Hằng</option>
-              <option value="Khoa">👦 Anh Khoa</option>
-              <option value="Khang">🧒 Bé Khang</option>
-              <option value="Cả nhà">🏡 Cả nhà</option>
-            </select>
-          </div>
           <div id="exp-date-wrapper">
-            <label class="text-xs font-bold text-slate-500">Ngày</label>
-            <input type="date" id="exp-date" class="w-full mt-1 px-2 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-semibold">
+            <label class="text-xs font-bold text-slate-500">Ngày giao dịch</label>
+            <input type="date" id="exp-date" class="w-full mt-1 px-2.5 py-2.5 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-semibold">
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold text-slate-500">Thành viên liên quan (Chọn được nhiều)</label>
+            <button type="button" onclick="selectAllExpenseMembers()" class="text-[11px] font-extrabold text-teal-600 hover:underline">🏡 Chọn cả nhà</button>
+          </div>
+          <div id="exp-who-picker" class="grid grid-cols-5 gap-1.5 mt-1.5">
+            <label class="cursor-pointer">
+              <input type="checkbox" value="Bố" onchange="onExpenseMemberToggle(this)" class="peer hidden">
+              <div class="py-2 px-1 text-center rounded-xl text-[11px] font-extrabold bg-slate-100 text-slate-600 border border-transparent peer-checked:bg-teal-600 peer-checked:text-white transition">👨 Cha</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="checkbox" value="Mẹ" onchange="onExpenseMemberToggle(this)" class="peer hidden">
+              <div class="py-2 px-1 text-center rounded-xl text-[11px] font-extrabold bg-slate-100 text-slate-600 border border-transparent peer-checked:bg-teal-600 peer-checked:text-white transition">👩 Mẹ</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="checkbox" value="Khoa" onchange="onExpenseMemberToggle(this)" class="peer hidden">
+              <div class="py-2 px-1 text-center rounded-xl text-[11px] font-extrabold bg-slate-100 text-slate-600 border border-transparent peer-checked:bg-teal-600 peer-checked:text-white transition">👦 Khoa</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="checkbox" value="Khang" onchange="onExpenseMemberToggle(this)" class="peer hidden">
+              <div class="py-2 px-1 text-center rounded-xl text-[11px] font-extrabold bg-slate-100 text-slate-600 border border-transparent peer-checked:bg-teal-600 peer-checked:text-white transition">🧒 Khang</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="checkbox" value="Cả nhà" onchange="onExpenseMemberToggle(this)" class="peer hidden">
+              <div class="py-2 px-1 text-center rounded-xl text-[11px] font-extrabold bg-slate-100 text-slate-600 border border-transparent peer-checked:bg-amber-500 peer-checked:text-white transition">🏡 Cả nhà</div>
+            </label>
           </div>
         </div>
 
@@ -1395,12 +1451,31 @@
       return Boolean((ROLE_META[currentRole] || ROLE_META["Cha"]).isParent);
     }
 
+    function formatSingleMemberName(code) {
+      const c = String(code || '').trim();
+      if (c === "Bố" || c === "Cha") return "Cha Kiệt";
+      if (c === "Mẹ") return "Mẹ Hằng";
+      if (c === "Khoa") return "Anh Khoa";
+      if (c === "Khang") return "Bé Khang";
+      if (c === "Cả nhà") return "Cả nhà";
+      return c || "Cả nhà";
+    }
+
     function getMemberDisplayName(code) {
-      if (code === "Bố" || code === "Cha") return "Cha Kiệt";
-      if (code === "Mẹ") return "Mẹ Hằng";
-      if (code === "Khoa") return "Anh Khoa";
-      if (code === "Khang") return "Bé Khang";
-      return code || "Cả nhà";
+      if (Array.isArray(code)) {
+        const list = code.filter(Boolean);
+        if (!list.length) return "Cả nhà";
+        if (list.includes("Cả nhà") || list.length >= 4) return "Cả nhà";
+        return list.map(formatSingleMemberName).join(", ");
+      }
+      const str = String(code || '').trim();
+      if (!str) return "Cả nhà";
+      if (str.includes(',')) {
+        const parts = str.split(',').map(s => s.trim()).filter(Boolean);
+        if (parts.includes("Cả nhà") || parts.length >= 4) return "Cả nhà";
+        return parts.map(formatSingleMemberName).join(", ");
+      }
+      return formatSingleMemberName(str);
     }
 
     function checkOnboardingRole() {
@@ -2149,6 +2224,53 @@
     };
     window.openPushModal = () => { applyDevicePrefsToUI(); updatePushModalUI(); openModal('modal-push'); };
 
+    function setExpenseSelectedMembers(whoVal) {
+      const boxes = document.querySelectorAll('#exp-who-picker input[type="checkbox"]');
+      let selected = [];
+      if (Array.isArray(whoVal)) {
+        selected = whoVal.map(v => v === 'Cha' ? 'Bố' : String(v).trim());
+      } else if (typeof whoVal === 'string' && whoVal.trim()) {
+        selected = whoVal.split(',').map(v => {
+          const t = v.trim();
+          return t === 'Cha' ? 'Bố' : t;
+        });
+      }
+      if (!selected.length) selected = ['Bố'];
+      boxes.forEach(cb => {
+        cb.checked = selected.includes(cb.value);
+      });
+    }
+
+    function getExpenseSelectedMembers() {
+      const checked = Array.from(document.querySelectorAll('#exp-who-picker input[type="checkbox"]:checked')).map(cb => cb.value);
+      if (!checked.length) return ['Bố'];
+      if (checked.includes('Cả nhà') || checked.length >= 4) return ['Cả nhà'];
+      return checked;
+    }
+
+    window.onExpenseMemberToggle = function(changedCb) {
+      const boxes = Array.from(document.querySelectorAll('#exp-who-picker input[type="checkbox"]'));
+      const caNhaBox = boxes.find(b => b.value === 'Cả nhà');
+      const individualBoxes = boxes.filter(b => b.value !== 'Cả nhà');
+
+      if (changedCb.value === 'Cả nhà' && changedCb.checked) {
+        individualBoxes.forEach(b => b.checked = false);
+      } else if (changedCb.value !== 'Cả nhà' && changedCb.checked) {
+        if (caNhaBox) caNhaBox.checked = false;
+        if (individualBoxes.every(b => b.checked)) {
+          individualBoxes.forEach(b => b.checked = false);
+          if (caNhaBox) caNhaBox.checked = true;
+        }
+      }
+      if (!boxes.some(b => b.checked)) {
+        changedCb.checked = true;
+      }
+    };
+
+    window.selectAllExpenseMembers = function() {
+      setExpenseSelectedMembers(['Cả nhà']);
+    };
+
     window.openTransactionModal = function(type, editId = null, editMode = 'normal') {
       const titleEl = document.getElementById('exp-modal-title');
       const editIdEl = document.getElementById('exp-edit-id');
@@ -2173,10 +2295,10 @@
           document.getElementById('exp-amount-words').innerText = readMoneyVietnamese(amtNum);
           document.getElementById('exp-note').value = rec.note || '';
           document.getElementById('exp-cat').value = rec.category || 'Khác';
-          document.getElementById('exp-who').value = rec.who || 'Cả nhà';
+          setExpenseSelectedMembers(rec.who || ['Cả nhà']);
           if (recWrap) recWrap.classList.add('hidden');
           if (dateWrap) dateWrap.classList.add('hidden');
-          if (metaGrid) { metaGrid.classList.remove('grid-cols-3'); metaGrid.classList.add('grid-cols-2'); }
+          if (metaGrid) { metaGrid.classList.remove('grid-cols-2'); metaGrid.classList.add('grid-cols-1'); }
         } else {
           const item = (appState.expenses || []).find(e => String(e.id) === String(editId));
           if (!item) return;
@@ -2188,11 +2310,11 @@
           document.getElementById('exp-amount-words').innerText = readMoneyVietnamese(amtNum);
           document.getElementById('exp-note').value = item.note || '';
           document.getElementById('exp-cat').value = item.category || 'Khác';
-          document.getElementById('exp-who').value = item.who || 'Bố';
+          setExpenseSelectedMembers(item.who || ['Bố']);
           document.getElementById('exp-date').value = item.isoDate || getTodayISO();
           if (recWrap) recWrap.classList.add('hidden');
           if (dateWrap) dateWrap.classList.remove('hidden');
-          if (metaGrid) { metaGrid.classList.remove('grid-cols-2'); metaGrid.classList.add('grid-cols-3'); }
+          if (metaGrid) { metaGrid.classList.remove('grid-cols-1'); metaGrid.classList.add('grid-cols-2'); }
         }
       } else {
         titleEl.innerText = "Ghi giao dịch mới";
@@ -2204,9 +2326,11 @@
         document.getElementById('exp-amount-words').innerText = '';
         document.getElementById('exp-note').value = '';
         document.getElementById('exp-is-recurring').checked = false;
+        const defaultMember = (currentRole === 'Mẹ') ? ['Mẹ'] : ['Bố'];
+        setExpenseSelectedMembers(defaultMember);
         if (recWrap) recWrap.classList.remove('hidden');
         if (dateWrap) dateWrap.classList.remove('hidden');
-        if (metaGrid) { metaGrid.classList.remove('grid-cols-2'); metaGrid.classList.add('grid-cols-3'); }
+        if (metaGrid) { metaGrid.classList.remove('grid-cols-1'); metaGrid.classList.add('grid-cols-2'); }
         setTxType(type || 'expense');
       }
       openModal('modal-expense');
@@ -2246,7 +2370,8 @@
       const amount = parseMoneyValue(document.getElementById('exp-amount').value);
       const note = document.getElementById('exp-note').value.trim();
       const category = document.getElementById('exp-cat').value;
-      const who = document.getElementById('exp-who').value;
+      const selectedMembers = getExpenseSelectedMembers();
+      const who = selectedMembers.length === 1 ? selectedMembers[0] : selectedMembers;
       const isoDate = document.getElementById('exp-date').value || getTodayISO();
       const isRecurring = document.getElementById('exp-is-recurring').checked;
 
@@ -2381,124 +2506,246 @@
         .filter(e => (e.isoDate || '').startsWith(prefix))
         .sort((a, b) => (a.isoDate || '').localeCompare(b.isoDate || ''));
 
-      let totalIncome = 0;
-      let totalExpense = 0;
-      filteredTx.forEach(item => {
-        if ((item.type || 'expense') === 'income') totalIncome += Number(item.amount || 0);
-        else totalExpense += Number(item.amount || 0);
-      });
+      const incomeTx = filteredTx.filter(item => (item.type || 'expense') === 'income');
+      const expenseTx = filteredTx.filter(item => (item.type || 'expense') !== 'income');
+
+      const totalIncome = incomeTx.reduce((s, item) => s + Number(item.amount || 0), 0);
+      const totalExpense = expenseTx.reduce((s, item) => s + Number(item.amount || 0), 0);
       const netBalance = totalIncome - totalExpense;
 
       const wb = XLSX.utils.book_new();
 
-      const wsData = [
-        ["BÁO CÁO QUẢN LÝ TÀI CHÍNH GIA ĐÌNH H3K"],
-        [`Kỳ báo cáo: ${periodTitle}   |   Ngày xuất: ${new Date().toLocaleDateString('vi-VN')}`],
-        [],
-        ["TỔNG HỢP NHANH", "", "TỔNG THU (VNĐ)", "TỔNG CHI (VNĐ)", "CHÊNH LỆCH THU - CHI", "QUỸ TIẾT KIỆM HIỆN TẠI"],
-        ["Số liệu kỳ chọn", "", totalIncome, totalExpense, netBalance, Number(appState.savings || 0)],
-        [],
-        ["STT", "Ngày giao dịch", "Phân loại", "Danh mục", "Nội dung chi tiết", "Thành viên", "Loại khoản", "Số tiền (VNĐ)"]
-      ];
+      const buildSeparatedSheet = (titleText) => {
+        const rows = [
+          [titleText],
+          [`Kỳ báo cáo: ${periodTitle}   |   Ngày xuất: ${new Date().toLocaleDateString('vi-VN')}`],
+          [],
+          ["TỔNG HỢP NHANH", "", "TỔNG THU (VNĐ)", "TỔNG CHI (VNĐ)", "CHÊNH LỆCH THU - CHI", "QUỸ TIẾT KIỆM HIỆN TẠI"],
+          ["Số liệu kỳ chọn", "", totalIncome, totalExpense, netBalance, Number(appState.savings || 0)],
+          [],
+          ["I. DANH SÁCH CÁC KHOẢN THU (+)"],
+          ["STT", "Ngày giao dịch", "Danh mục", "Nội dung khoản thu", "Thành viên", "Tính chất", "Số tiền Thu (VNĐ)"]
+        ];
 
-      if (filteredTx.length === 0) {
-        wsData.push(["", "", "", "", "Không có phát sinh giao dịch trong kỳ đã chọn", "", "", 0]);
+        const merges = [
+          { s: { r: 0, c: 0 }, e: { r: 0, c: 6 } },
+          { s: { r: 1, c: 0 }, e: { r: 1, c: 6 } },
+          { s: { r: 6, c: 0 }, e: { r: 6, c: 6 } }
+        ];
+
+        if (incomeTx.length === 0) {
+          rows.push(["", "", "", "Không có phát sinh khoản thu trong kỳ đã chọn", "", "", 0]);
+        } else {
+          incomeTx.forEach((item, index) => {
+            rows.push([
+              index + 1,
+              item.date || item.isoDate || "",
+              item.category || "Khác",
+              item.note || "",
+              getMemberDisplayName(item.who),
+              item.recurringId ? "Cố định hàng tháng" : "Phát sinh thường",
+              Number(item.amount || 0)
+            ]);
+          });
+        }
+        rows.push(["", "", "", "TỔNG CỘNG CÁC KHOẢN THU:", "", "", totalIncome]);
+        rows.push([]);
+
+        const expHeaderRowIdx = rows.length;
+        merges.push({ s: { r: expHeaderRowIdx, c: 0 }, e: { r: expHeaderRowIdx, c: 6 } });
+        rows.push(["II. DANH SÁCH CÁC KHOẢN CHI (-)"]);
+        rows.push(["STT", "Ngày giao dịch", "Danh mục", "Nội dung khoản chi", "Thành viên", "Tính chất", "Số tiền Chi (VNĐ)"]);
+
+        if (expenseTx.length === 0) {
+          rows.push(["", "", "", "Không có phát sinh khoản chi trong kỳ đã chọn", "", "", 0]);
+        } else {
+          expenseTx.forEach((item, index) => {
+            rows.push([
+              index + 1,
+              item.date || item.isoDate || "",
+              item.category || "Khác",
+              item.note || "",
+              getMemberDisplayName(item.who),
+              item.recurringId ? "Cố định hàng tháng" : "Phát sinh thường",
+              Number(item.amount || 0)
+            ]);
+          });
+        }
+        rows.push(["", "", "", "TỔNG CỘNG CÁC KHOẢN CHI:", "", "", totalExpense]);
+        rows.push([]);
+        rows.push(["", "", "", "CÂN ĐỐI DÒNG TIỀN TRONG KỲ (THU - CHI):", "", "", netBalance]);
+
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        ws["!merges"] = merges;
+        ws["!cols"] = [
+          { wch: 8 },
+          { wch: 18 },
+          { wch: 22 },
+          { wch: 44 },
+          { wch: 18 },
+          { wch: 24 },
+          { wch: 24 }
+        ];
+        ws["!rows"] = [
+          { hpt: 28 },
+          { hpt: 20 },
+          { hpt: 12 },
+          { hpt: 24 },
+          { hpt: 24 },
+          { hpt: 12 },
+          { hpt: 24 },
+          { hpt: 24 }
+        ];
+
+        const range = XLSX.utils.decode_range(ws["!ref"]);
+        for (let R = 4; R <= range.e.r; ++R) {
+          for (let C = 2; C <= 6; ++C) {
+            const cellRef = XLSX.utils.encode_cell({ r: R, c: C });
+            if (ws[cellRef] && typeof ws[cellRef].v === "number") {
+              ws[cellRef].z = "#,##0";
+            }
+          }
+        }
+        return ws;
+      };
+
+      const buildSingleTypeSheet = (sectionTitle, items, totalAmount, amountColLabel, emptyMsg, totalLabel) => {
+        const rows = [
+          [sectionTitle],
+          [`Kỳ báo cáo: ${periodTitle}   |   Ngày xuất: ${new Date().toLocaleDateString('vi-VN')}`],
+          [],
+          ["STT", "Ngày giao dịch", "Danh mục", "Nội dung chi tiết", "Thành viên", "Tính chất", amountColLabel]
+        ];
+        if (items.length === 0) {
+          rows.push(["", "", "", emptyMsg, "", "", 0]);
+        } else {
+          items.forEach((item, index) => {
+            rows.push([
+              index + 1,
+              item.date || item.isoDate || "",
+              item.category || "Khác",
+              item.note || "",
+              getMemberDisplayName(item.who),
+              item.recurringId ? "Cố định hàng tháng" : "Phát sinh thường",
+              Number(item.amount || 0)
+            ]);
+          });
+        }
+        rows.push([]);
+        rows.push(["", "", "", totalLabel, "", "", totalAmount]);
+
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        ws["!merges"] = [
+          { s: { r: 0, c: 0 }, e: { r: 0, c: 6 } },
+          { s: { r: 1, c: 0 }, e: { r: 1, c: 6 } }
+        ];
+        ws["!cols"] = [
+          { wch: 8 },
+          { wch: 18 },
+          { wch: 22 },
+          { wch: 44 },
+          { wch: 18 },
+          { wch: 24 },
+          { wch: 24 }
+        ];
+        ws["!rows"] = [{ hpt: 28 }, { hpt: 20 }, { hpt: 12 }, { hpt: 25 }];
+        const range = XLSX.utils.decode_range(ws["!ref"]);
+        for (let R = 4; R <= range.e.r; ++R) {
+          const cellRef = XLSX.utils.encode_cell({ r: R, c: 6 });
+          if (ws[cellRef] && typeof ws[cellRef].v === "number") {
+            ws[cellRef].z = "#,##0";
+          }
+        }
+        return ws;
+      };
+
+      // Sheet 1: Tổng hợp tách riêng 2 bảng Thu & Chi trên cùng 1 trang
+      const ws1 = buildSeparatedSheet("BÁO CÁO QUẢN LÝ TÀI CHÍNH GIA ĐÌNH H3K (TÁCH RIÊNG THU - CHI)");
+      XLSX.utils.book_append_sheet(wb, ws1, "Tong_Hop_Thu_Chi");
+
+      // Sheet 2: Danh sách riêng Các khoản Thu
+      const wsIncome = buildSingleTypeSheet(
+        "DANH SÁCH CHI TIẾT CÁC KHOẢN THU (+)",
+        incomeTx,
+        totalIncome,
+        "Số tiền Thu (VNĐ)",
+        "Không có phát sinh khoản thu trong kỳ đã chọn",
+        "TỔNG CỘNG CÁC KHOẢN THU:"
+      );
+      XLSX.utils.book_append_sheet(wb, wsIncome, "Cac_Khoan_Thu");
+
+      // Sheet 3: Danh sách riêng Các khoản Chi
+      const wsExpense = buildSingleTypeSheet(
+        "DANH SÁCH CHI TIẾT CÁC KHOẢN CHI (-)",
+        expenseTx,
+        totalExpense,
+        "Số tiền Chi (VNĐ)",
+        "Không có phát sinh khoản chi trong kỳ đã chọn",
+        "TỔNG CỘNG CÁC KHOẢN CHI:"
+      );
+      XLSX.utils.book_append_sheet(wb, wsExpense, "Cac_Khoan_Chi");
+
+      // Sheet 4: Khoản cố định hàng tháng (tách riêng Thu cố định & Chi cố định)
+      const recIncome = (appState.recurringExpenses || []).filter(r => (r.type || 'expense') === 'income');
+      const recExpense = (appState.recurringExpenses || []).filter(r => (r.type || 'expense') !== 'income');
+      const recRows = [
+        ["DANH MỤC CÁC KHOẢN THU - CHI CỐ ĐỊNH HÀNG THÁNG"],
+        [],
+        ["I. KHOẢN THU CỐ ĐỊNH HÀNG THÁNG (+)"],
+        ["STT", "Danh mục", "Nội dung cố định", "Thành viên", "Số tiền định kỳ (VNĐ)", "Trạng thái"]
+      ];
+      const recMerges = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 5 } },
+        { s: { r: 2, c: 0 }, e: { r: 2, c: 5 } }
+      ];
+      if (recIncome.length === 0) {
+        recRows.push(["", "", "Chưa thiết lập khoản thu cố định hàng tháng nào", "", 0, ""]);
       } else {
-        filteredTx.forEach((item, index) => {
-          const isInc = (item.type || 'expense') === 'income';
-          wsData.push([
-            index + 1,
-            item.date || item.isoDate || "",
-            isInc ? "Khoản Thu (+)" : "Khoản Chi (-)",
-            item.category || "Khác",
-            item.note || "",
-            getMemberDisplayName(item.who),
-            item.recurringId ? "Cố định hàng tháng" : "Phát sinh thường",
-            Number(item.amount || 0)
+        recIncome.forEach((r, idx) => {
+          recRows.push([
+            idx + 1,
+            r.category || "Khác",
+            r.note || "",
+            getMemberDisplayName(r.who),
+            Number(r.amount || 0),
+            r.active === false ? "Đang tạm dừng" : "Đang áp dụng (Ngày 01 hàng tháng)"
+          ]);
+        });
+      }
+      recRows.push([]);
+      const recExpTitleRow = recRows.length;
+      recMerges.push({ s: { r: recExpTitleRow, c: 0 }, e: { r: recExpTitleRow, c: 5 } });
+      recRows.push(["II. KHOẢN CHI CỐ ĐỊNH HÀNG THÁNG (-)"]);
+      recRows.push(["STT", "Danh mục", "Nội dung cố định", "Thành viên", "Số tiền định kỳ (VNĐ)", "Trạng thái"]);
+      if (recExpense.length === 0) {
+        recRows.push(["", "", "Chưa thiết lập khoản chi cố định hàng tháng nào", "", 0, ""]);
+      } else {
+        recExpense.forEach((r, idx) => {
+          recRows.push([
+            idx + 1,
+            r.category || "Khác",
+            r.note || "",
+            getMemberDisplayName(r.who),
+            Number(r.amount || 0),
+            r.active === false ? "Đang tạm dừng" : "Đang áp dụng (Ngày 01 hàng tháng)"
           ]);
         });
       }
 
-      wsData.push([]);
-      wsData.push(["", "", "", "", "TỔNG CỘNG THU NHẬP TRONG KỲ:", "", "", totalIncome]);
-      wsData.push(["", "", "", "", "TỔNG CỘNG CHI TIÊU TRONG KỲ:", "", "", totalExpense]);
-      wsData.push(["", "", "", "", "CÂN ĐỐI DÒNG TIỀN (THU - CHI):", "", "", netBalance]);
-
-      const ws1 = XLSX.utils.aoa_to_sheet(wsData);
-
-      ws1["!merges"] = [
-        { s: { r: 0, c: 0 }, e: { r: 0, c: 7 } },
-        { s: { r: 1, c: 0 }, e: { r: 1, c: 7 } }
-      ];
-
-      ws1["!cols"] = [
-        { wch: 8 },
-        { wch: 18 },
-        { wch: 18 },
-        { wch: 20 },
-        { wch: 44 },
-        { wch: 18 },
-        { wch: 24 },
-        { wch: 24 }
-      ];
-
-      ws1["!rows"] = [
-        { hpt: 28 },
-        { hpt: 20 },
-        { hpt: 12 },
-        { hpt: 24 },
-        { hpt: 24 },
-        { hpt: 12 },
-        { hpt: 26 }
-      ];
-
-      const range = XLSX.utils.decode_range(ws1["!ref"]);
-      for (let R = 4; R <= range.e.r; ++R) {
-        for (let C = 2; C <= 7; ++C) {
-          const cellRef = XLSX.utils.encode_cell({ r: R, c: C });
-          if (ws1[cellRef] && typeof ws1[cellRef].v === "number") {
-            ws1[cellRef].z = "#,##0";
-          }
-        }
-      }
-
-      XLSX.utils.book_append_sheet(wb, ws1, "Bao_Cao_Thu_Chi");
-
-      const recRows = [
-        ["DANH MỤC CÁC KHOẢN THU - CHI CỐ ĐỊNH HÀNG THÁNG"],
-        [],
-        ["STT", "Phân loại", "Danh mục", "Nội dung cố định", "Thành viên", "Số tiền định kỳ (VNĐ)", "Trạng thái"]
-      ];
-      (appState.recurringExpenses || []).forEach((r, idx) => {
-        recRows.push([
-          idx + 1,
-          (r.type || 'expense') === 'income' ? "Khoản Thu (+)" : "Khoản Chi (-)",
-          r.category || "Khác",
-          r.note || "",
-          getMemberDisplayName(r.who),
-          Number(r.amount || 0),
-          r.active === false ? "Đang tạm dừng" : "Đang áp dụng (Ngày 01 hàng tháng)"
-        ]);
-      });
-      if ((appState.recurringExpenses || []).length === 0) {
-        recRows.push(["", "", "", "Chưa thiết lập khoản cố định hàng tháng nào", "", 0, ""]);
-      }
-
       const ws2 = XLSX.utils.aoa_to_sheet(recRows);
-      ws2["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }];
+      ws2["!merges"] = recMerges;
       ws2["!cols"] = [
         { wch: 8 },
-        { wch: 18 },
-        { wch: 20 },
+        { wch: 22 },
         { wch: 42 },
         { wch: 18 },
         { wch: 24 },
         { wch: 34 }
       ];
-      ws2["!rows"] = [{ hpt: 28 }, { hpt: 12 }, { hpt: 25 }];
+      ws2["!rows"] = [{ hpt: 28 }, { hpt: 12 }, { hpt: 24 }, { hpt: 24 }];
       const range2 = XLSX.utils.decode_range(ws2["!ref"]);
       for (let R = 3; R <= range2.e.r; ++R) {
-        const cellRef = XLSX.utils.encode_cell({ r: R, c: 5 });
+        const cellRef = XLSX.utils.encode_cell({ r: R, c: 4 });
         if (ws2[cellRef] && typeof ws2[cellRef].v === "number") {
           ws2[cellRef].z = "#,##0";
         }
@@ -3180,7 +3427,18 @@
       document.getElementById('fin-savings-percent').innerText = pct + '%';
       document.getElementById('fin-savings-bar').style.width = pct + '%';
 
-      const catIcons = { "Ăn uống": "🍜", "Học tập": "📚", "Hóa đơn": "⚡", "Mua sắm": "🛍️", "Lương/Thưởng": "💰", "Khác": "📦" };
+      const catIcons = {
+        "Ăn uống": "🍜",
+        "Siêu thị": "🛒",
+        "Học tập": "📚",
+        "Hóa đơn": "⚡",
+        "Mua sắm": "🛍️",
+        "Sửa chửa": "🔧",
+        "Nhang đền, trái cây": "🪔",
+        "Hiếu hỷ": "🧧",
+        "Lương/Thưởng": "💰",
+        "Khác": "📦"
+      };
 
       const recList = appState.recurringExpenses || [];
       const recBadge = document.getElementById('recurring-count-badge');
@@ -3275,20 +3533,39 @@
         if (expEl) expEl.innerText = formatVND(monthExp);
       }
 
-      const list = appState.expenses.filter(e => {
+      const periodList = appState.expenses.filter(e => {
         if (datePrefix && !(e.isoDate || '').startsWith(datePrefix)) return false;
-        const txType = e.type || 'expense';
-        if (filter === 'all') return true;
-        if (filter === 'income' || filter === 'expense') return txType === filter;
+        if (filter === 'all' || filter === 'income' || filter === 'expense') return true;
         return e.category === filter;
       });
 
-      document.getElementById('expense-list').innerHTML = list.length ? list.map(e => {
+      const incomeList = periodList.filter(e => (e.type || 'expense') === 'income');
+      const expenseList = periodList.filter(e => (e.type || 'expense') !== 'income');
+
+      const incomeCard = document.getElementById('income-section-card');
+      const expenseCard = document.getElementById('expense-section-card');
+      if (incomeCard) incomeCard.classList.toggle('hidden', filter === 'expense');
+      if (expenseCard) expenseCard.classList.toggle('hidden', filter === 'income');
+
+      const totalIncomeFiltered = incomeList.reduce((s, e) => s + Number(e.amount || 0), 0);
+      const totalExpenseFiltered = expenseList.reduce((s, e) => s + Number(e.amount || 0), 0);
+
+      const incCountEl = document.getElementById('income-count-label');
+      const incTotalEl = document.getElementById('income-section-total');
+      if (incCountEl) incCountEl.innerText = `${incomeList.length} khoản thu`;
+      if (incTotalEl) incTotalEl.innerText = `+${formatVND(totalIncomeFiltered)}`;
+
+      const expCountEl = document.getElementById('expense-count-label');
+      const expTotalEl = document.getElementById('expense-section-total');
+      if (expCountEl) expCountEl.innerText = `${expenseList.length} khoản chi`;
+      if (expTotalEl) expTotalEl.innerText = `-${formatVND(totalExpenseFiltered)}`;
+
+      const renderTxRow = (e) => {
         const isInc = (e.type || 'expense') === 'income';
         return `
-          <div class="flex items-center justify-between p-3 rounded-2xl bg-slate-50/90 border border-slate-100">
+          <div class="flex items-center justify-between p-3 rounded-2xl ${isInc ? 'bg-emerald-50/40 border-emerald-100/80' : 'bg-rose-50/35 border-rose-100/80'} border">
             <div class="flex items-center gap-3 min-w-0">
-              <div class="w-10 h-10 rounded-2xl bg-white shadow-xs border border-slate-100 flex items-center justify-center text-lg shrink-0">
+              <div class="w-10 h-10 rounded-2xl bg-white shadow-2xs border ${isInc ? 'border-emerald-100' : 'border-rose-100'} flex items-center justify-center text-lg shrink-0">
                 ${catIcons[e.category] || (isInc ? "💰" : "💸")}
               </div>
               <div class="min-w-0">
@@ -3305,7 +3582,18 @@
             </div>
           </div>
         `;
-      }).join('') : `<p class="text-xs text-center text-slate-400 py-5">Chưa có giao dịch nào trong kỳ đang chọn.</p>`;
+      };
+
+      const incomeContainer = document.getElementById('income-list');
+      if (incomeContainer) {
+        incomeContainer.innerHTML = incomeList.length
+          ? incomeList.map(renderTxRow).join('')
+          : `<p class="text-xs text-center text-slate-400 py-4">Chưa có khoản thu nào trong kỳ đang chọn.</p>`;
+      }
+
+      document.getElementById('expense-list').innerHTML = expenseList.length
+        ? expenseList.map(renderTxRow).join('')
+        : `<p class="text-xs text-center text-slate-400 py-4">Chưa có khoản chi nào trong kỳ đang chọn.</p>`;
     }
 
     window.renderAnnualChart = function() {
